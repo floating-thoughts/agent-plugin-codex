@@ -1,6 +1,6 @@
 {
   "name": "agent-services",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "agent-services for Codex: working methods, model routing for subagents, local guards, task records, backups and undo. Needs Node.js 18 or newer and an agent-services account",
   "hooks": "./runtime/hooks.json",
   "author": { "name": "Yi Zhang" },

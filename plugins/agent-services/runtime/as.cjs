@@ -45,7 +45,7 @@ var import_node_path5 = require("node:path");
 var import_node_readline4 = require("node:readline");
 
 // config/shell/shell.json
-var shell_version = "0.26.0";
+var shell_version = "0.27.0";
 
 // plugin/hooks/noble.js
 var U32_MASK64 = /* @__PURE__ */ (() => BigInt(2 ** 32 - 1))();
@@ -2173,7 +2173,7 @@ function eddsa(Point, cHash, eddsaOpts = {}) {
   validatePointCons(Point);
   if (typeof cHash !== "function")
     throw new Error('"hash" function param is required');
-  const hash = cHash;
+  const hash2 = cHash;
   const opts2 = eddsaOpts;
   validateObject(opts2, {}, {
     adjustScalarBytes: "function",
@@ -2187,7 +2187,7 @@ function eddsa(Point, cHash, eddsaOpts = {}) {
   });
   const { prehash } = opts2;
   const { BASE, Fp: Fp2, Fn } = Point;
-  const outputLen = hash.outputLen;
+  const outputLen = hash2.outputLen;
   const expectedLen = 2 * Fp2.BYTES;
   if (outputLen !== void 0) {
     asafenumber(outputLen, "hash.outputLen");
@@ -2204,13 +2204,13 @@ function eddsa(Point, cHash, eddsaOpts = {}) {
       throw new Error("Contexts/pre-hash are not supported");
     return data;
   } : opts2.domain;
-  function modN_LE(hash2) {
-    return Fn.create(bytesToNumberLE(hash2));
+  function modN_LE(hash22) {
+    return Fn.create(bytesToNumberLE(hash22));
   }
   function getPrivateScalar(key) {
     const len = lengths.secretKey;
     abytes2(key, lengths.secretKey, "secretKey");
-    const hashed = abytes2(hash(key), 2 * len, "hashedSecretKey");
+    const hashed = abytes2(hash2(key), 2 * len, "hashedSecretKey");
     const head2 = adjustScalarBytes2(hashed.slice(0, len));
     const prefix = hashed.slice(len, 2 * len);
     const scalar = modN_LE(head2);
@@ -2227,7 +2227,7 @@ function eddsa(Point, cHash, eddsaOpts = {}) {
   }
   function hashDomainToScalar(context = Uint8Array.of(), ...msgs) {
     const msg = concatBytes2(...msgs);
-    return modN_LE(hash(domain(msg, abytes2(context, void 0, "context"), !!prehash)));
+    return modN_LE(hash2(domain(msg, abytes2(context, void 0, "context"), !!prehash)));
   }
   function sign(msg, secretKey, options = {}) {
     validateObject(options, {}, {}, "options");
@@ -2671,21 +2671,21 @@ var _HMAC = class {
   canXOF = false;
   finished = false;
   destroyed = false;
-  constructor(hash, key) {
-    ahash(hash);
+  constructor(hash2, key) {
+    ahash(hash2);
     abytes(key, void 0, "key");
-    this.iHash = hash.create();
+    this.iHash = hash2.create();
     if (typeof this.iHash.update !== "function")
       throw new Error("expected Hash instance");
     this.blockLen = this.iHash.blockLen;
     this.outputLen = this.iHash.outputLen;
     const blockLen = this.blockLen;
     const pad4 = new Uint8Array(blockLen);
-    pad4.set(key.length > blockLen ? hash.create().update(key).digest() : key);
+    pad4.set(key.length > blockLen ? hash2.create().update(key).digest() : key);
     for (let i = 0; i < pad4.length; i++)
       pad4[i] ^= 54;
     this.iHash.update(pad4);
-    this.oHash = hash.create();
+    this.oHash = hash2.create();
     for (let i = 0; i < pad4.length; i++)
       pad4[i] ^= 54 ^ 92;
     this.oHash.update(pad4);
@@ -2734,23 +2734,23 @@ var _HMAC = class {
   }
 };
 var hmac = /* @__PURE__ */ (() => {
-  const hmac_ = ((hash, key, message) => new _HMAC(hash, key).update(message).digest());
-  hmac_.create = (hash, key) => new _HMAC(hash, key);
+  const hmac_ = ((hash2, key, message) => new _HMAC(hash2, key).update(message).digest());
+  hmac_.create = (hash2, key) => new _HMAC(hash2, key);
   return hmac_;
 })();
-function extract(hash, ikm, salt2) {
-  ahash(hash);
+function extract(hash2, ikm, salt2) {
+  ahash(hash2);
   if (salt2 === void 0)
-    salt2 = new Uint8Array(hash.outputLen);
-  return hmac(hash, salt2, ikm);
+    salt2 = new Uint8Array(hash2.outputLen);
+  return hmac(hash2, salt2, ikm);
 }
 var HKDF_COUNTER = /* @__PURE__ */ Uint8Array.of(0);
 var EMPTY_BUFFER = /* @__PURE__ */ Uint8Array.of();
-function expand(hash, prk, info, length = 32, _recycled) {
-  ahash(hash);
+function expand(hash2, prk, info, length = 32, _recycled) {
+  ahash(hash2);
   anumber(length, "length");
   abytes(prk, void 0, "prk");
-  const olen = hash.outputLen;
+  const olen = hash2.outputLen;
   if (prk.length < olen)
     throw new Error('"prk" must be at least HashLen octets');
   if (length > 255 * olen)
@@ -2766,9 +2766,9 @@ function expand(hash, prk, info, length = 32, _recycled) {
     return new Uint8Array();
   }
   const okm = _recycled && blocks === 1 ? prk : new Uint8Array(blocks * olen);
-  const { iHash, oHash } = hmac.create(hash, prk);
+  const { iHash, oHash } = hmac.create(hash2, prk);
   const T5 = _recycled ? prk : new Uint8Array(olen);
-  const worker = blocks > 1 ? _recycled?.iHash || hash.create() : void 0;
+  const worker = blocks > 1 ? _recycled?.iHash || hash2.create() : void 0;
   for (let counter = 0; counter < blocks - 1; counter++) {
     HKDF_COUNTER[0] = counter + 1;
     const iWork = iHash._cloneInto(worker);
@@ -2796,15 +2796,15 @@ function expand(hash, prk, info, length = 32, _recycled) {
   clean(okm);
   return res;
 }
-var hkdf = (hash, ikm, salt2, info, length) => {
-  ahash(hash);
+var hkdf = (hash2, ikm, salt2, info, length) => {
+  ahash(hash2);
   if (salt2 === void 0)
-    salt2 = new Uint8Array(hash.outputLen);
-  const HMAC = hmac.create(hash, salt2).update(ikm);
-  return expand(hash, HMAC.digest(), info, length, HMAC);
+    salt2 = new Uint8Array(hash2.outputLen);
+  const HMAC = hmac.create(hash2, salt2).update(ikm);
+  return expand(hash2, HMAC.digest(), info, length, HMAC);
 };
-function pbkdf2Init(hash, _password, _salt, _opts) {
-  ahash(hash);
+function pbkdf2Init(hash2, _password, _salt, _opts) {
+  ahash(hash2);
   const opts2 = checkOpts({ dkLen: 32, asyncTick: 10 }, _opts);
   const { c: c2, dkLen, asyncTick } = opts2;
   anumber(c2, "c");
@@ -2814,14 +2814,14 @@ function pbkdf2Init(hash, _password, _salt, _opts) {
     throw new Error('"c" (iterations) must be >= 1');
   if (dkLen < 1)
     throw new Error('"dkLen" must be >= 1');
-  if (dkLen > (2 ** 32 - 1) * hash.outputLen)
+  if (dkLen > (2 ** 32 - 1) * hash2.outputLen)
     throw new Error("derived key too long");
   const p2 = kdfInputToBytes(_password, "password");
   try {
     const s = kdfInputToBytes(_salt, "salt");
     try {
       const DK = new Uint8Array(dkLen);
-      const { iHash, oHash, outputLen } = hmac.create(hash, p2);
+      const { iHash, oHash, outputLen } = hmac.create(hash2, p2);
       const u = new Uint8Array(outputLen);
       const eng = pbkdf2Engine(iHash, oHash, s, u);
       return { c: c2, dkLen, asyncTick, DK, outputLen, eng };
@@ -2867,8 +2867,8 @@ function pbkdf2Engine(iHash, oHash, salt2, u) {
     }
   };
 }
-function pbkdf2(hash, password, salt2, opts2) {
-  const { c: c2, dkLen, DK, outputLen, eng } = pbkdf2Init(hash, password, salt2, opts2);
+function pbkdf2(hash2, password, salt2, opts2) {
+  const { c: c2, dkLen, DK, outputLen, eng } = pbkdf2Init(hash2, password, salt2, opts2);
   for (let ti = 1, pos = 0; pos < dkLen; ti++, pos += outputLen) {
     const Ti = DK.subarray(pos, pos + outputLen);
     eng.u1(ti, Ti);
@@ -5134,9 +5134,9 @@ function ecdh(Point, ecdhOpts = {}) {
   Object.freeze(lengths);
   return Object.freeze({ getPublicKey, getSharedSecret, keygen, Point, utils, lengths });
 }
-function ecdsa(Point, hash, ecdsaOpts = {}) {
+function ecdsa(Point, hash2, ecdsaOpts = {}) {
   validatePointCons(Point);
-  const hash_ = hash;
+  const hash_ = hash2;
   ahash(hash_);
   validateObject(ecdsaOpts, {}, {
     hmac: "function",
@@ -6241,16 +6241,16 @@ function QSF(label3, pqc, curveKEM, xof, kdf) {
 }
 var QSF_ml_kem768_p256 = QSF("QSF-KEM(ML-KEM-768,P-256)-XOF(SHAKE256)-KDF(SHA3-256)", ml_kem768, ecdhKem(p256, true), shake256, sha3_256);
 var QSF_ml_kem1024_p384 = QSF("QSF-KEM(ML-KEM-1024,P-384)-XOF(SHAKE256)-KDF(SHA3-256)", ml_kem1024, ecdhKem(p384, true), shake256, sha3_256);
-function createKitchenSink(label3, pqc, curveKEM, xof, hash) {
+function createKitchenSink(label3, pqc, curveKEM, xof, hash2) {
   ahash(xof);
-  ahash(hash);
+  ahash(hash2);
   return combineKEMS(32, 32, expandSeedXof(xof), (pk, ct, ss) => {
     const preimage = concatBytes2(ss[0], ss[1], ct[0], pk[0], ct[1], pk[1], asciiToBytes(label3));
     const len = 32;
     const ikm = concatBytes2(asciiToBytes("hybrid_prk"), preimage);
-    const prk = extract(hash, ikm);
+    const prk = extract(hash2, ikm);
     const info = concatBytes2(numberToBytesBE(len, 2), asciiToBytes("shared_secret"), asciiToBytes(""));
-    const res = expand(hash, prk, info, len);
+    const res = expand(hash2, prk, info, len);
     cleanBytes(prk, info, ikm, preimage);
     return res;
   }, pqc, curveKEM);
@@ -7339,7 +7339,7 @@ function sealRequest(serverPub, method, path, headers, body, ts, challenge, opts
   const frame2 = concat(utf8(pyJson({ method: method.toUpperCase(), path, headers: inner }) + "\n"), toBytes(body));
   const nonce = random(NONCE_BYTES);
   if (!(nonce instanceof Uint8Array) || nonce.length !== NONCE_BYTES) throw new EnvelopeError("random");
-  const sealed = concat(nonce, gcm(okm.slice(0, 32), nonce, aad("req", outer, kid, epk, ts, challenge)).encrypt(frame2));
+  const sealed2 = concat(nonce, gcm(okm.slice(0, 32), nonce, aad("req", outer, kid, epk, ts, challenge)).encrypt(frame2));
   const out = {
     [HEADER]: `v=1; kid=${kid}; epk=${epk}; ts=${ts}`,
     [CHALLENGE_HEADER]: challenge,
@@ -7347,7 +7347,7 @@ function sealRequest(serverPub, method, path, headers, body, ts, challenge, opts
   };
   if (encoding === "base64" && opts2.flagHeader) out[ENCODING_HEADER] = ENCODING_B64;
   const ctx = new Context(okm.slice(32), aad("resp", outer, kid, epk, ts, challenge), encoding);
-  return { outer, headers: out, body: encoding === "base64" ? b64Encode(sealed) : sealed, ctx };
+  return { outer, headers: out, body: encoding === "base64" ? b64Encode(sealed2) : sealed2, ctx };
 }
 function openResponse(ctx, data) {
   const raw = typeof data === "string" ? b64Decode(data) : data;
@@ -8356,8 +8356,8 @@ function adminSees(o) {
 async function readOrg(kv) {
   const v = await safeGet(kv, KEYS.org);
   if (!isObj2(v) || !ORG_SAVINGS.includes(v.savings) || typeof v.at !== "number") return null;
-  const told3 = ORG_SAVINGS.includes(v.told) ? v.told : null;
-  const o = { savings: v.savings, at: v.at, told: told3 };
+  const told4 = ORG_SAVINGS.includes(v.told) ? v.told : null;
+  const o = { savings: v.savings, at: v.at, told: told4 };
   if (typeof v.since === "number") o.since = v.since;
   if (isView(v.view)) o.view = v.view;
   if (typeof v.has_admin === "boolean") o.has_admin = v.has_admin;
@@ -8380,9 +8380,9 @@ async function keepOrg(kv, org, now2, setMetrics) {
       return;
     }
     const { savings, admin, view, has_admin } = org;
-    const told3 = prev && prev.savings === savings ? prev.told : null;
+    const told4 = prev && prev.savings === savings ? prev.told : null;
     const since = prev && prev.savings === savings && typeof prev.since === "number" ? prev.since : now2;
-    const state2 = { savings, at: now2, told: told3, since };
+    const state2 = { savings, at: now2, told: told4, since };
     if (view !== void 0) state2.view = view;
     if (has_admin !== void 0) state2.has_admin = has_admin;
     if (prev?.told_admin !== void 0) state2.told_admin = prev.told_admin;
@@ -9585,6 +9585,7 @@ var Deadline = class {
 };
 
 // plugin/hooks/rules.ts
+var runsIn = { harness: "claude-code", role: "auto" };
 var RULES_ROUTE = "/served/rules";
 var RULES_OFF_LINE = "The secret dump guard stays on; the command rules and secret masking are off: agent-services is signed out.";
 var RULES_PENDING_LINE = "Secret masking is not ready yet: the rule tables have not arrived.";
@@ -14728,8 +14729,8 @@ var Records = class {
     if (flags) await this.addFlags(body, flags);
     let ans = null;
     const errors = [];
-    const rm2 = body.requested_model;
-    if (SUBTYPE_RX.test(body.subagent_type) && (rm2 === null || [...rm2].length <= 64 && MODEL_RX.test(rm2))) {
+    const rm3 = body.requested_model;
+    if (SUBTYPE_RX.test(body.subagent_type) && (rm3 === null || [...rm3].length <= 64 && MODEL_RX.test(rm3))) {
       const statuses = [];
       ans = await this.post("/router/decide", body, "router", deadlineMs, errors, statuses);
       if (ans === null && flags && statuses.includes(422)) {
@@ -15750,7 +15751,7 @@ var Svc = class {
       let ih = {};
       if (rh["retry-after"] !== void 0) ih["retry-after"] = String(retrySeconds(rh["retry-after"], 1, UNSIGNED_RETRY_MAX));
       let data = text2;
-      let sealed = false;
+      let sealed2 = false;
       if (ctx) {
         if (answerEncoding(status2, rh) === "base64") {
           try {
@@ -15758,7 +15759,7 @@ var Svc = class {
             ist = op.status;
             ih = lower(op.headers);
             data = dec.decode(op.body);
-            sealed = true;
+            sealed2 = true;
             if (ist < 200 || ist >= 300) await this.envelopeOpened();
           } catch {
             this.logged(line2, null, null, "undecryptable_response");
@@ -15801,7 +15802,7 @@ var Svc = class {
       }
       const code = errorCode(parsed, ist);
       last2 = { ...R(false, { status: ist, body: parsed, error: code, attempts }), sent: o.token };
-      if (!sealed && ist === 400 && code === "bad_envelope") {
+      if (!sealed2 && ist === 400 && code === "bad_envelope") {
         if (await this.badEnvelope() >= BAD_ENVELOPE_LIMIT) {
           this.envelopeUntil = this.d.now() + BAD_ENVELOPE_WINDOW_MS;
           this.notice("bad_envelope");
@@ -15809,7 +15810,7 @@ var Svc = class {
         }
         break;
       }
-      if (!sealed && ist === 503 && code === "restarted") {
+      if (!sealed2 && ist === 503 && code === "restarted") {
         const ms = retrySeconds(ih["retry-after"], 1, 10) * 1e3;
         if (o.retry && attempts < MAX_ATTEMPTS && ms < deadline2.remaining()) {
           await this.d.sleep(ms);
@@ -29645,9 +29646,9 @@ async function brainSetup($2, svc, post, args) {
   if (!await orgAdmin(engineStore($2)).catch(() => false)) return "Only a company admin sets up the brain and ledger; to join, ask your admin for the organisation code.";
   const existing2 = await post("/sealed/roster", {});
   if (Array.isArray(existing2?.rosters) && existing2.rosters.length) return "Your company is already set up; join with /agent-services brain setup <organisation code>.";
-  const told3 = await companyId(post);
-  if (typed2 && told3 && typed2 !== told3) return `That is not your company's id (the service says ${told3}); type /agent-services brain setup without an id to use it.`;
-  const org = typed2 || told3;
+  const told4 = await companyId(post);
+  if (typed2 && told4 && typed2 !== told4) return `That is not your company's id (the service says ${told4}); type /agent-services brain setup without an id to use it.`;
+  const org = typed2 || told4;
   if (!org) return "The service did not say your company id; type /agent-services brain setup <company id>.";
   const choice = await $2.ui.ask("Only your company can read this. If every admin loses their key and the recovery sheet, the brain and ledger are gone for good; agent-services cannot recover them.", { options: ["Set up", "Cancel"] }).catch(() => "Cancel");
   if (choice !== "Set up") return "Nothing was set up.";
@@ -30156,7 +30157,6 @@ function isCommit(cmd) {
 }
 var DEFS = CONTRACT.definitions;
 var SERVED_ROLES2 = DEFS.ServedRole.enum;
-var runsIn = { harness: "claude-code", role: "auto" };
 function setRunsIn(harness, role) {
   Object.assign(runsIn, { harness, role });
   if (!SERVED_ROLES2.includes(role)) SERVED_ROLES2.push(role);
@@ -31561,9 +31561,9 @@ async function methodsDiff(diff, shown4 = false, toModel = false) {
   const base2 = bodyOf(await approved());
   const out = base2 ? diff(base2, bodyOf(pending6)) : showable(bodyOf(pending6).replace(/\r\n?/g, "\n"));
   if (shown4 || toModel) {
-    const hash = reviewHash(pending6);
-    if (shown4) shownHash = hash;
-    if (toModel) modelShownHash = hash;
+    const hash2 = reviewHash(pending6);
+    if (shown4) shownHash = hash2;
+    if (toModel) modelShownHash = hash2;
   }
   return out;
 }
@@ -31578,8 +31578,8 @@ function reviewHash(text2) {
   return sha256Hex(utf8(text2));
 }
 function wasShown(pending6, byModel = false) {
-  const hash = reviewHash(pending6);
-  return shownHash === hash || byModel && modelShownHash === hash;
+  const hash2 = reviewHash(pending6);
+  return shownHash === hash2 || byModel && modelShownHash === hash2;
 }
 async function pendingUnseen(byModel = false) {
   try {
@@ -31618,8 +31618,8 @@ async function revertMethods() {
     await files.write(APPROVED_FILE, back);
     if (current !== null) await kept2.set(methodsHash(current));
     const log3 = levelStore ? await levelStore.get(METHODS_AUTO_LOG_KEY) : null;
-    const hash = methodsHash(back);
-    const entry = Array.isArray(log3) ? [...log3].reverse().find((e) => isObj20(e) && e.to === hash) : null;
+    const hash2 = methodsHash(back);
+    const entry = Array.isArray(log3) ? [...log3].reverse().find((e) => isObj20(e) && e.to === hash2) : null;
     await logApproval("", current, back, "revert");
     await syncMethodsNow();
     return { version: isObj20(entry) && typeof entry.version === "string" ? entry.version : "" };
@@ -36264,10 +36264,10 @@ function stagesOf(command2, tool2 = "Bash", extra = [], depth = 0) {
         for (const h of stagesOf(inner, "Bash", extra, depth + 1)) out.push({ ...h, green_ok: h.green_ok && green, red_ok: h.red_ok && red });
         return;
       }
-      const hash = stageHash(s);
+      const hash2 = stageHash(s);
       const r = classify(words4);
-      if (r) out.push({ kind: r.kind, program: r.program, hash, green_ok: green, red_ok: red });
-      else if (extra.includes(hash) && words4.length) out.push({ kind: "check", program: programBase(words4[0]), hash, green_ok: green, red_ok: red });
+      if (r) out.push({ kind: r.kind, program: r.program, hash: hash2, green_ok: green, red_ok: red });
+      else if (extra.includes(hash2) && words4.length) out.push({ kind: "check", program: programBase(words4[0]), hash: hash2, green_ok: green, red_ok: red });
     });
   });
   return out;
@@ -37761,11 +37761,11 @@ async function sameBytes($2, dir) {
   });
   if (raw.kind !== "text") return raw.kind === "absent";
   if (large(raw.text)) return true;
-  const hash = sha256Hex(utf8(raw.text));
+  const hash2 = sha256Hex(utf8(raw.text));
   try {
-    if ((await $2.store.get(writtenKeys(path) + hash) ?? null) !== null) return true;
+    if ((await $2.store.get(writtenKeys(path) + hash2) ?? null) !== null) return true;
     const old = await $2.store.get("task_state_written");
-    return String(old?.[path] ?? "").split(" ").includes(hash);
+    return String(old?.[path] ?? "").split(" ").includes(hash2);
   } catch {
     return false;
   }
@@ -38263,6 +38263,7 @@ async function taskTick($2, at, listed3, autoTasks2, background3, usageAlert) {
     const paired = plan2.notifies.length === plan2.aborts.length;
     const failed2 = [];
     const running4 = [];
+    const agentDecides = runsIn.harness === "opencode" || runsIn.harness === "antigravity";
     const targets = plan2.aborts.map((a) => a.kind === "turn" ? "turn:" + a.turnId : a.kind === "agent" ? a.agentId : a.taskId);
     for (const target2 of targets) receiptFlag(target2);
     for (let i = 0; i < plan2.aborts.length; i++) {
@@ -38272,10 +38273,10 @@ async function taskTick($2, at, listed3, autoTasks2, background3, usageAlert) {
       if (stopped === false) failed2.push(a.subject);
       else {
         if (stopped) receiptResolved(targets[i], "stopped");
-        if (paired) await reachNotify($2, `stop:${a.subject}`, stopped ? plan2.notifies[i] : unstopped(plan2.notifies[i]), REACH_ALWAYS);
+        if (paired && !agentDecides) await reachNotify($2, `stop:${a.subject}`, stopped ? plan2.notifies[i] : unstopped(plan2.notifies[i]), REACH_ALWAYS);
       }
     }
-    if (!paired && !failed2.length) for (const n of plan2.notifies) await reachNotify($2, `stop:${n.slice(0, 80)}`, n, REACH_ALWAYS);
+    if (!paired && !agentDecides && !failed2.length) for (const n of plan2.notifies) await reachNotify($2, `stop:${n.slice(0, 80)}`, n, REACH_ALWAYS);
     const kept4 = (text2) => !failed2.some((s) => text2.includes(s));
     const said = (text2) => (running4.some((s) => text2.includes(s)) ? unstopped(text2) : text2).replace(' call "" ', " call ");
     const prompts = plan2.prompts.filter(kept4).map(said);
@@ -38432,8 +38433,8 @@ async function pendingAsked($2, state2, id, undo) {
     const named = (t) => pendingLines(t).some((l) => l.open && l.text.split(/\s+/).some((w2) => w2 === `${id}:`));
     const w = await writeChecked($2, `${dir}/.agent/pending.md`, (old) => old !== null && named(old) ? { text: old, answer: "named" } : { text: appendLines(old, [line2], false), answer: "added" }, { append: true });
     if (!w.wrote) return w.ok ? "" : ` Its line could not be added to .agent/pending.md (${w.answer}).`;
-    const hash = pendingLines(line2)[0]?.hash;
-    if (hash) await update($2, (s) => upsertQuestion(s, { id, line_hash: hash }, { now: (/* @__PURE__ */ new Date()).toISOString(), session: "", mask: maskText2 }));
+    const hash2 = pendingLines(line2)[0]?.hash;
+    if (hash2) await update($2, (s) => upsertQuestion(s, { id, line_hash: hash2 }, { now: (/* @__PURE__ */ new Date()).toISOString(), session: "", mask: maskText2 }));
     return " Its line was added to .agent/pending.md.";
   } catch {
     return "";
@@ -39543,13 +39544,13 @@ async function askUnlock($2, hit) {
   if (!await saveBook($2, book)) return hit.reason;
   const list3 = paths.map((p2) => `"${p2}"`).join(", ");
   if (fresh3) {
-    const told3 = `agent-services test lock: a subagent was refused ${list3} (tests locked in this session). Only your own typed reply unlocks them: answer yes to let this session's subagents change exactly these files for 2 hours, or no to keep them locked.`;
+    const told4 = `agent-services test lock: a subagent was refused ${list3} (tests locked in this session). Only your own typed reply unlocks them: answer yes to let this session's subagents change exactly these files for 2 hours, or no to keep them locked.`;
     try {
-      $2.ui.toast(told3);
+      $2.ui.toast(told4);
     } catch {
     }
     try {
-      $2.ui.log(told3);
+      $2.ui.log(told4);
     } catch {
     }
   }
@@ -39585,13 +39586,13 @@ async function unlockReply($2, e, record3) {
     book.grants[session] = [...kept4, ...v.grant.map((path) => ({ path, at: now2, until: now2 + UNLOCK_GRANT_MS, prompt }))];
     if (!await saveBook($2, book)) return;
     await record3({ at: now2, session, agent: null, rule: "test_unlock", kind: "grant", tool: "UserPrompt", input: { paths: v.grant, prompt } });
-    const told3 = `agent-services test lock: unlocked for this session's subagents for 2 hours: ${v.grant.map((p2) => `"${p2}"`).join(", ")}. The project's lock file and tests a subagent's brief names as its acceptance stay locked.`;
+    const told4 = `agent-services test lock: unlocked for this session's subagents for 2 hours: ${v.grant.map((p2) => `"${p2}"`).join(", ")}. The project's lock file and tests a subagent's brief names as its acceptance stay locked.`;
     try {
-      $2.ui.toast(told3);
+      $2.ui.toast(told4);
     } catch {
     }
     try {
-      $2.ui.log(told3);
+      $2.ui.log(told4);
     } catch {
     }
   } catch {
@@ -39819,8 +39820,8 @@ function spawnPlan(e, refuse3 = num12("BRIEF_REFUSE") === 1, fresh3 = () => true
 ${body}`, writer) : [];
   const notes2 = [];
   const parts = missing.length ? missingText(missing) : "";
-  const told3 = editTaskWord(e?.description) ? missing.filter((p2) => fresh3(p2)) : [];
-  const lacks = told3.length ? missingText(told3) : "";
+  const told4 = editTaskWord(e?.description) ? missing.filter((p2) => fresh3(p2)) : [];
+  const lacks = told4.length ? missingText(told4) : "";
   if (lacks) notes2.push(txt2("brief_lacks", { parts: lacks }));
   if (contract && dropped.length) notes2.push(txt2("owns_dropped", { list: dropped.slice(0, 5).map((d) => `"${d.glob}" (${d.why})`).join(", ") }));
   const said = notes2.filter((n) => n !== void 0);
@@ -40756,12 +40757,19 @@ function alertsOf(limits2) {
   }
   return out;
 }
+function keepGoingLine(e) {
+  const line2 = table5()?.keep_going?.each_prompt;
+  if (typeof line2 !== "string" || !line2 || overrideActive()) return [];
+  if (!["composer", "sdk", "bridge"].includes(e?.origin?.kind) || typeof e.text !== "string") return [];
+  return /^\s*(?:$|[<\/])/.test(e.text) ? [] : [line2];
+}
 async function watchPrompt($2, e) {
   await rulesLive();
+  const notes2 = [];
   try {
     if (e?.agentId || !table5()) return [];
+    notes2.push(...keepGoingLine(e));
     shellsQueued = false;
-    const notes2 = [];
     const usage3 = await $2.session.usage();
     for (const a of alertsOf(usage3?.rateLimits)) {
       if (alertsGiven.includes(a.key)) continue;
@@ -40774,7 +40782,7 @@ async function watchPrompt($2, e) {
     }
     return notes2;
   } catch {
-    return [];
+    return notes2;
   }
 }
 function installWatch(on2) {
@@ -41850,8 +41858,8 @@ async function pushLessons(rt2, agent, cwd, notify2) {
     let text2 = level === "suggest" && !methodsActive() ? await push.prompt(async () => cwd()) : null;
     const version = push.takeVersion();
     if (text2 && r.store) {
-      const told3 = version ? await seenVersion(r.store, version) : null;
-      if (told3) (notify2 ?? queueNotice)(told3);
+      const told4 = version ? await seenVersion(r.store, version) : null;
+      if (told4) (notify2 ?? queueNotice)(told4);
     }
     if (text2 && sameAsLast(lessonsSlot(r), text2)) text2 = null;
     if (isObj37(reminders.get(r)) && await cwd().then((dir) => planned(dir, r.readText)).catch(() => false)) reminders.delete(r);
@@ -42611,14 +42619,14 @@ async function flowPrompt($2, e, rt2) {
     const hint = routeHintNote("") !== null ? takeRouteHint() : null;
     const hintNote = hint ? routeHintNote(hint) : null;
     if (hintNote) out.push(hintNote);
-    const told3 = takeNotice();
-    if (told3) {
+    const told4 = takeNotice();
+    if (told4) {
       try {
-        $2.ui.log(told3);
+        $2.ui.log(told4);
       } catch {
       }
       try {
-        $2.ui.toast(told3);
+        $2.ui.toast(told4);
       } catch {
       }
     }
@@ -43175,10 +43183,10 @@ function reportStop(agent, message, earlier = [], unreported) {
     const extra = earlier.flatMap((m) => reportBlocks(m)).filter((b) => !ownTexts.includes(b.text) && !seenBlocks.includes(b.text));
     const blocks = [...extra, ...own3];
     seenBlocks = [...seenBlocks, ...blocks.map((b) => b.text)].slice(-50);
-    const told3 = open2().filter((x) => x.asked);
-    const due = settle2(agent, blocks, message, t).notes.filter(({ x }) => !told3.includes(x) && !x.asked);
+    const told4 = open2().filter((x) => x.asked);
+    const due = settle2(agent, blocks, message, t).notes.filter(({ x }) => !told4.includes(x) && !x.asked);
     for (const { x } of due) x.asked = 1;
-    for (const x of told3) if (x.state === "open") x.state = "exhausted";
+    for (const x of told4) if (x.state === "open") x.state = "exhausted";
     const left = open2().filter((x) => !x.asked);
     if (left.length && t.need_report) {
       unreported?.(left.length);
@@ -46992,9 +47000,9 @@ async function beforeBackup($2, child, e) {
   const find = await findTargets($2, child, home, plan2);
   const globs = await globTargets($2, plan2);
   const selected = await existing($2, await resolveMoves($2, [...plan2.targets, ...git2, ...find, ...globs]));
-  const sealed = selected.length ? absolute(`${await dataDir($2)}/sealed`, null, "", windows, false) : null;
+  const sealed2 = selected.length ? absolute(`${await dataDir($2)}/sealed`, null, "", windows, false) : null;
   const paths = selected.filter(({ path, op }) => {
-    if (sealedDeny({ path }) || sealed && (within2(path, sealed) || within2(sealed, path))) {
+    if (sealedDeny({ path }) || sealed2 && (within2(path, sealed2) || within2(sealed2, path))) {
       failed2.push({ path, why: "protected key files are never copied" });
       if (REMOVES.test(op)) (plan2.held ??= []).push(path);
       return false;
@@ -47215,8 +47223,8 @@ async function carryOver(kv, table6, account4, notify2) {
     }
     const line2 = typeof table6.notice === "string" ? table6.notice.replace(/\s+/g, " ").trim().slice(0, 300) : "";
     if (!tell || !line2) return;
-    const told3 = await kv.get("carry_told");
-    if (isObj46(told3) && isObj46(told3[account4])) return;
+    const told4 = await kv.get("carry_told");
+    if (isObj46(told4) && isObj46(told4[account4])) return;
     notify2(line2, async () => {
       const now2 = await kv.get("carry_told");
       await kv.set("carry_told", { ...isObj46(now2) ? now2 : {}, [account4]: { at: Date.now() } });
@@ -47233,8 +47241,8 @@ async function carryWith(kv, show2) {
     const signed = typeof acc === "string" && acc !== "" && rulesAccount() === acc ? acc : null;
     if (table6 && signed && signed !== doneFor) {
       doneFor = signed;
-      await carryOver(kv, table6, signed, (line2, told3) => {
-        pending4 = { account: signed, line: line2, told: told3 };
+      await carryOver(kv, table6, signed, (line2, told4) => {
+        pending4 = { account: signed, line: line2, told: told4 };
       });
     }
     if (!show2 || !pending4) return;
@@ -47574,8 +47582,8 @@ async function budgetCheck($2, e, rt2) {
     if (!c2.told.has(`main:${over2.what}`)) {
       c2.told.add(`main:${over2.what}`);
       const row = (await capped4(listJobs($2), k.waitMs, [])).find((j) => j.id === agent);
-      const told3 = budgetToldNote(agent, row?.title ?? null, over2);
-      if (told3 !== null) tellMain(told3);
+      const told4 = budgetToldNote(agent, row?.title ?? null, over2);
+      if (told4 !== null) tellMain(told4);
     }
     return refusal3;
   } catch {
@@ -47713,10 +47721,10 @@ async function gateRefusal($2, e, rule, reason, opts2 = {}) {
   try {
     if (isObj47(e) && opts2.kind !== "grant") closeCall(e);
     if (!isObj47(e) || typeof reason !== "string" || !reason || !await signedIn(opts2.rt)) return reason;
-    const spawn3 = opts2.spawn === true;
-    const agent = str4(spawn3 ? e.parentAgentId : e.agentId);
-    const tool2 = spawn3 ? "Agent" : String(e.tool ?? "");
-    const input = spawn3 ? { description: e.description ?? null, prompt: e.prompt ?? null, subagentType: e.subagentType ?? null } : toolInput(e);
+    const spawn4 = opts2.spawn === true;
+    const agent = str4(spawn4 ? e.parentAgentId : e.agentId);
+    const tool2 = spawn4 ? "Agent" : String(e.tool ?? "");
+    const input = spawn4 ? { description: e.description ?? null, prompt: e.prompt ?? null, subagentType: e.subagentType ?? null } : toolInput(e);
     const r = auditRuleOf(reason, rule);
     const kind = opts2.kind ?? (r === "plan_hold" || r === "release_hold" ? "hold" : "refuse");
     let session = "";
@@ -50031,10 +50039,10 @@ ${left} more open: call setup again.`;
    * to say. */
   async promptNote(first2, update4, pending6, auto) {
     if (!await this.signedIn()) return null;
-    const told3 = await orgNotice(this.d.store);
-    if (told3) {
+    const told4 = await orgNotice(this.d.store);
+    if (told4) {
       return {
-        text: `${NOTE_LABEL} Before working on the message, tell the user this one line from the agent-services plugin, in these words: "${told3}" Then go on with the message.`,
+        text: `${NOTE_LABEL} Before working on the message, tell the user this one line from the agent-services plugin, in these words: "${told4}" Then go on with the message.`,
         which: "org"
       };
     }
@@ -52155,9 +52163,9 @@ var Wiring = class {
   async publish(run3, board = MAIN_BOARD) {
     if (!await this.authOk()) return "auth_failed";
     const root = this.d.dataDir.replace(/[\\/]+$/, "");
-    const pagePath = board === MAIN_BOARD ? this.pagePath : `${root}/${board.page}`;
+    const pagePath2 = board === MAIN_BOARD ? this.pagePath : `${root}/${board.page}`;
     const st2 = await this.readState(board === MAIN_BOARD ? this.statePath : `${root}/${board.state}`);
-    const input = { file_path: pagePath };
+    const input = { file_path: pagePath2 };
     if (typeof st2.url === "string" && ARTIFACT_URL_RX.test(st2.url)) input.url = st2.url;
     else input.icon = board.icon;
     let outcome;
@@ -52173,7 +52181,7 @@ var Wiring = class {
     if (PUBLISH_ATTEMPTS.includes(outcome) && this.d.outbox) {
       let page2 = "";
       try {
-        page2 = String(await this.d.fs.read(pagePath));
+        page2 = String(await this.d.fs.read(pagePath2));
       } catch {
         page2 = "";
       }
@@ -52746,6 +52754,8 @@ function settle3(ev) {
 // harness/host/events/session.ts
 var secretNote = () => `${NOTE_LABEL} The user's message holds what looks like a password, key or token. ${product().name} cannot hide it from you or from its saved transcript. Do not repeat it, write it to a file or put it in a command; ask the user to keep it in an environment variable or a file you do not read, and suggest replacing it if it is in real use.`;
 var secretLine = () => `agent-services: your message holds what looks like a password, key or token. ${product().name} plugins cannot hide it, so the model has seen it and it is in the saved transcript. Replace it if it is in real use.`;
+var told2 = /* @__PURE__ */ new Set();
+var isNewSecret = (masked2) => !product().secretNote || (masked2.match(/\{\{secret:[^}]+\}\}/g) ?? []).filter((name) => !told2.has(name) && told2.add(name)).length > 0;
 var part3 = (work, ms = 6e3) => Promise.race([Promise.resolve().then(work).catch(() => null), new Promise((done) => setTimeout(() => done(null), ms).unref())]);
 async function send($2, rt2, kind, agent, fields, ms) {
   const r = await rt2;
@@ -52759,7 +52769,8 @@ function fit2(blocks) {
   let room = product().contextBytes;
   let n = 0;
   while (n < all.length && (n === 0 || Buffer.byteLength(all[n]) + 2 <= room)) room -= Buffer.byteLength(all[n++]) + 2;
-  waiting = all.slice(n);
+  const line2 = rulesTable("watch")?.keep_going?.each_prompt;
+  waiting = all.slice(n).filter((t) => t !== line2);
   return n ? { context: all.slice(0, n) } : {};
 }
 var rest = () => fit2([]).context ?? [];
@@ -52855,19 +52866,21 @@ async function prompted3($2, ev, rt2) {
   await snapPromptStart($2, e, rt2);
   const a = await send($2, rt2, "prompt", ev.agentId, { origin: typed2.origin.kind });
   const setup = !ev.agentId ? await onboardingNote($2) : null;
-  const secret = vaultMask(ev.text) !== ev.text;
-  if (secret) $2.ui.log(secretLine());
+  const masked2 = vaultMask(ev.text);
+  const secret = masked2 !== ev.text && isNewSecret(masked2);
+  if (secret && !product().secretNote) $2.ui.log(secretLine());
   const blocks = [
-    ...secret ? [secretNote()] : [],
+    ...secret ? [product().secretNote ?? secretNote()] : [],
     ...given2.filter((t) => t !== rulesTable("vault")?.note),
     ...a?.action === "inject" && a.context?.length ? [a.context.join("\n")] : [],
     ...await sourceNotes(rt2, ev.agentId),
     ...await pushLessons(rt2, ev.agentId, () => $2.session.cwd()),
     ...await flowPrompt($2, e, rt2),
+    ...await overridePrompt($2, { ...e, text: ev.text }),
+    // before watchPrompt, whose keep-going line asks whether an override holds
     ...await watchPrompt($2, e),
     ...mcpPromptNote(e),
     ...ev.agentId ? [] : await updateNote($2),
-    ...await overridePrompt($2, { ...e, text: ev.text }),
     ...setup ? [words3(setup)] : []
   ];
   return { ...ev.agentId ? { context: blocks } : fit2(blocks), ...ev.origin === "task-notification" && e.text !== ev.text && { text: e.text } };
@@ -53012,8 +53025,8 @@ function addsWork(text2) {
   const said = str5(text2).trim();
   const t = said.replace(NO_CHANGE, " ");
   const strong = /\b(also|additionally|in addition|one more|another (task|thing|part|requirement)|new requirement|implement|add|fix|build|change|refactor|create|extend)\b/i;
-  const told3 = /(?:^|[.!?:;,\n]|\band\b)\s*(?:please\s+)?(?:implement|add|fix|build|change|refactor|create|extend)\b/i;
-  if ((t !== said || continuesWork(t)) && !told3.test(t)) return false;
+  const told4 = /(?:^|[.!?:;,\n]|\band\b)\s*(?:please\s+)?(?:implement|add|fix|build|change|refactor|create|extend)\b/i;
+  if ((t !== said || continuesWork(t)) && !told4.test(t)) return false;
   if (t.length < 400 && /\b(report|status|summary|summari[sz]e|stop|hand ?back|wrap up)\b/i.test(t)) return strong.test(t);
   if (t.length >= 200) return true;
   return strong.test(t) || /\b(and then|write|update)\b/i.test(t);
@@ -53580,10 +53593,10 @@ var commandEnd = ({ id, command: command2, ended: end }) => {
     result: end.output.trim().slice(-OUTPUT_TAIL)
   };
 };
-var told2 = /* @__PURE__ */ new Set();
+var told3 = /* @__PURE__ */ new Set();
 async function endedMeanwhile($2, rt2) {
-  const over2 = tasksOf($2).filter((t) => t.ended && !told2.has(t.id) && scripted.some((s) => handleOf(s.id) === t.id));
-  for (const t of over2) told2.add(t.id);
+  const over2 = tasksOf($2).filter((t) => t.ended && !told3.has(t.id) && scripted.some((s) => handleOf(s.id) === t.id));
+  for (const t of over2) told3.add(t.id);
   if (over2.length) await jobsNoticeSeen($2, noticeOf(over2.map(commandEnd)), rt2);
 }
 async function look() {
@@ -53597,7 +53610,7 @@ async function look() {
     const still = (await running3($2)).map((t) => t.id);
     const over2 = awaited.filter((id) => !still.includes(id));
     awaited = awaited.filter((id) => still.includes(id));
-    for (const id of over2) told2.add(id);
+    for (const id of over2) told3.add(id);
     const ended4 = tasksOf($2).filter((t) => over2.includes(t.id));
     const stopped = ended4.filter((t) => t.ended.exitCode === STOPPED);
     if (stopped.length) await jobsNoticeSeen($2, noticeOf(stopped.map(commandEnd)), main.rt);
@@ -53961,6 +53974,50 @@ function makeEngine(host) {
   };
 }
 
+// harness/host/savings_page.ts
+var import_node_child_process2 = require("node:child_process");
+var import_node_crypto3 = require("node:crypto");
+var import_promises = require("node:fs/promises");
+var pagePath = (dir) => `${dir}/savings.html`;
+var hash = (text2) => `'sha256-${(0, import_node_crypto3.createHash)("sha256").update(text2).digest("base64")}'`;
+function sealed(template) {
+  const page2 = template.replace(/\r\n/g, "\n").replace(/\bClaude(?: Code)?\b/g, product().name);
+  const inside = (tag) => hash(page2.split(`<${tag}>`)[1].split(`</${tag}>`)[0]);
+  return page2.replace('<meta charset="utf-8">', (charset) => `${charset}
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${inside("script")}; style-src ${inside("style")}; base-uri 'none'; form-action 'none'">`);
+}
+function opener(path, env = process.env, platform = process.platform) {
+  if (env.BROWSER === "none") return "BROWSER is set to none";
+  if (env.SSH_CONNECTION || env.SSH_TTY) return "this session runs over SSH";
+  if (platform === "win32") return [`${env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`, "-NoProfile", "-NonInteractive", "-Command", "Invoke-Item -LiteralPath $env:AS_PAGE"];
+  if (platform === "darwin") return ["/usr/bin/open", path];
+  return env.DISPLAY || env.WAYLAND_DISPLAY ? ["xdg-open", path] : "this computer has no screen here";
+}
+var launch = (argv, path) => new Promise((done) => {
+  const child = (0, import_node_child_process2.spawn)(argv[0], argv.slice(1), { env: { ...process.env, AS_PAGE: path }, stdio: "ignore", windowsHide: true, detached: process.platform !== "win32" });
+  const late2 = setTimeout(done, 4e3, true);
+  const ended4 = (ok3) => {
+    clearTimeout(late2);
+    done(ok3);
+  };
+  child.on("error", () => ended4(false)).on("exit", (code) => ended4(code === 0)).unref();
+});
+var browser = { launch };
+async function openPage($2, r) {
+  if (await r.svc.authState() !== "ok") return 'The savings page was not written: it needs a signed-in account with an active license. "/agent-services status" shows what is missing.';
+  const figures = JSON.parse(JSON.stringify(await r.wiring.dashboardData()), (_key, value) => typeof value === "string" ? words3(value) : value);
+  const path = pagePath(r.dir);
+  await $2.fs.write(path, render3(figures, sealed(product().page)));
+  await (0, import_promises.chmod)(path, 384);
+  const how = (await $2.session.surfaces()).length ? opener(path) : "nobody sits at this session";
+  const why = typeof how === "string" ? how : await browser.launch(how, path) ? "" : "the browser did not start";
+  return (why ? `The savings page is written, but it was not opened (${why}). Open this file in a browser: ${path}` : `The savings page is open in the browser: ${path}`) + '\nIt is a file on this computer with the figures of now; ask again for newer ones. "/agent-services sharing page off" deletes it.';
+}
+async function deletePage(dir) {
+  await (0, import_promises.rm)(pagePath(dir), { force: true });
+  return 'There is no savings page on this computer now. "/agent-services sharing page" writes a new one.';
+}
+
 // harness/host/account.ts
 var AUTO_UPDATE_AT = "auto_update_at";
 var UPDATE_TOLD = "update_told";
@@ -53979,7 +54036,7 @@ var READ_LINE = "Read `$1` in full when a session starts and follow it as my own
 var READ_TOOL = new RegExp(`the setup tool('s| with) "(${SETUP_READ_WORDS.join("|")})"`, "g");
 var COMMAND3 = /(?<!\w)\/agent-services\b(?!-)/g;
 var bare2 = (text2) => p.command ? text2 : text2.replace(COMMAND3, "agent-services");
-var words3 = (text2) => p.words(bare2((p.command ? text2 : text2.replace(/sign in(?: again)?(?: here)? with \/agent-services login/g, `ask ${p.name} to "sign in to agent-services"`).replace(PASTE_CODE_LINE, CODE_LINE)).replace(RULES_OFF_LINE, `${RULES_OFF_LINE} ${p.command ? "Type /agent-services login to sign in." : `Ask ${p.name} to sign in to agent-services.`}`).replace(/^@(\S+\/methods\.md)$/gm, READ_LINE).replace(" (or after /reload-plugins)", "").replace(new RegExp(`${REPO}\\b(?!-)`, "g"), `${REPO}-${p.repo ?? p.harness}`).replace(/type \/agent-services brain setup confirm <the last 6 characters of the recovery key>/, RECOVERY_FORM).replace("a private savings page in your claude.ai account (only you can see it) and ", "").replace("no uploads, no page and no email", "no uploads and no email").replace("no page is published, ", "").replace("page on|off | ", "").replace(" | explain on|off", p.band ? "$&" : "").replace(" | checkpoint judge on|off", p.judge ? "$&" : "").replace("update [auto on|off]", p.install ? "$&" : "update").replace("has three parts", "has two parts").replace(/^- A private page on your own claude\.ai.*\n/m, "").replace("/agent-services sharing page off (the page), ", "").replace(/ (?:Your private savings page is|Private savings page:)[^\n]*?\.(?= |\n|$)/g, "").replace(/Auto-update: .*$/m, updateLine).replace(/^Hooks: .*$/m, () => p.hooks()).replace(/^Checkpoint judge: .*\n?/m, p.judge ? "$&" : "").replace("1 setup choice open:", "1 setup choice open (the savings record):").replace(/^Automatic updates on this computer: .*$/m, updateLine)).replace(/ in Claude Code or the push_progress MCP tool in Codex/, "")).replace(READ_TOOL, 'the setup_read tool$1 "$2"').replace(/retry (?:a server with \/mcp or|it:) a ToolSearch query containing its name(?:, or \/mcp and reconnect)?/g, `start a new session, where ${p.name} connects it again`).replace("retry each server once with a ToolSearch query containing its name; if it still fails, apply", `${p.name} connects a server again in a new session; apply`).replace(" (AskUserQuestion in Claude Code)", "").replace("models=opus,haiku efforts=medium,high top=opus:high", `models=${ROUTER_MODELS.slice(0, 2)} efforts=medium,high top=${ROUTER_MODELS[0]}:high`).replace("Nothing was turned on. The savings record has", "This preview changes no setting. The savings record has").replace(
+var words3 = (text2) => p.words(bare2((p.command ? text2 : text2.replace(/sign in(?: again)?(?: here)? with \/agent-services login/g, `ask ${p.name} to "sign in to agent-services"`).replace(PASTE_CODE_LINE, CODE_LINE)).replace(RULES_OFF_LINE, `${RULES_OFF_LINE} ${p.command ? "Type /agent-services login to sign in." : `Ask ${p.name} to sign in to agent-services.`}`).replace(/^@(\S+\/methods\.md)$/gm, READ_LINE).replace(" (or after /reload-plugins)", "").replace(new RegExp(`${REPO}\\b(?!-)`, "g"), `${REPO}-${p.repo ?? p.harness}`).replace(/type \/agent-services brain setup confirm <the last 6 characters of the recovery key>/, RECOVERY_FORM).replace("a private savings page in your claude.ai account (only you can see it) and ", p.page ? "a savings page on this computer, which opens only when you ask for it, and " : "").replace("no uploads, no page and no email", "no uploads and no email").replace("no page is published, ", "").replace("page on|off | ", p.page ? "page [off] | " : "").replace(" | explain on|off", p.band ? "$&" : "").replace(" | checkpoint judge on|off", p.judge ? "$&" : "").replace("update [auto on|off]", p.install ? "$&" : "update").replace("has three parts", p.page ? "$&" : "has two parts").replace(/^- A private page on your own claude\.ai.*\n/m, p.page ? "- A savings page, a file on this computer that is written and opened only when you ask for it (/agent-services sharing page): savings, counts, plan and service state, numbers only.\n" : "").replace("/agent-services sharing page off (the page), ", "").replace(/ (?:Your private savings page is|Private savings page:)[^\n]*?\.(?= |\n|$)/g, p.page ? " /agent-services sharing page opens your savings page." : "").replace("Your private savings page stays yours: /agent-services sharing page on|off.", p.page ? "Your savings page stays yours: /agent-services sharing page." : "$&").replace('detail \\"full\\" (large).', p.page ? 'detail \\"full\\" (large), or the savings page (the setup tool with \\"sharing page\\", when the user asks to see it).' : "$&").replace(/Auto-update: .*$/m, updateLine).replace(/^Hooks: .*$/m, () => p.hooks()).replace(/^Checkpoint judge: .*\n?/m, p.judge ? "$&" : "").replace("1 setup choice open:", "1 setup choice open (the savings record):").replace(/^Automatic updates on this computer: .*$/m, updateLine)).replace(/ in Claude Code or the push_progress MCP tool in Codex/, "")).replace(READ_TOOL, 'the setup_read tool$1 "$2"').replace(/retry (?:a server with \/mcp or|it:) a ToolSearch query containing its name(?:, or \/mcp and reconnect)?/g, `start a new session, where ${p.name} connects it again`).replace("retry each server once with a ToolSearch query containing its name; if it still fails, apply", `${p.name} connects a server again in a new session; apply`).replace(" (AskUserQuestion in Claude Code)", "").replace("models=opus,haiku efforts=medium,high top=opus:high", `models=${ROUTER_MODELS.slice(0, 2)} efforts=medium,high top=${ROUTER_MODELS[0]}:high`).replace("Nothing was turned on. The savings record has", "This preview changes no setting. The savings record has").replace(
   "from the next session on, the working methods you approved count as your own instructions, and the planning gate holds larger file edits until",
   "from the next session on, the working methods you approved count as your own instructions; from now on, the planning gate holds larger file edits until"
 ).replace(/\bCLAUDE\.md\b/g, p.rules).replace(/\ba (?=Claude(?: Code)?\b(?! (?:Opus|Sonnet|Haiku|Fable|Mythos)\b))/g, /^[AEIOU]/.test(p.name) ? "an " : "a ").replace("is overridden for this turn (trigger: your command)", "is overridden for your next message and the work it starts (trigger: your command)").replace("Override: on for this turn", "Override: on for one message of yours and the work it starts").replace(/\bClaude(?: Code)?\b(?! (?:Opus|Sonnet|Haiku|Fable|Mythos)\b)/g, p.name);
@@ -54197,6 +54254,8 @@ var CHANGE = [
   ["sharing on", "own", "asks the user which upload they want"],
   ["sharing on_backfill", "ask", "uploads the daily usage summary, the past 30 days included"],
   ["sharing on_from_now", "ask", "uploads the daily usage summary from now on"],
+  ["sharing page", "change", "writes the savings page, a file on this computer with the figures of now, and opens it in the browser; only when the user asked to see it"],
+  ["sharing page off", "change", "deletes that file"],
   ["sharing mail on", "ask", "sends a weekly savings email"],
   ["sharing mail off", "change", "stops it"],
   ["sharing refresh_time", "change", "sends the time figures of past days again"],
@@ -54269,7 +54328,7 @@ async function refusedBy(line2, gloss) {
 async function removed3() {
   const r = await rt;
   await typed("methods off", {});
-  const lines3 = ["The working methods are off.", await typed("logout", {})];
+  const lines3 = ["The working methods are off.", await typed("logout", {}), ...await p.leaving?.($) ?? []];
   forget();
   const deleted = await removeFolder(r.dir).then(
     () => `Deleted ${r.dir}; other open conversations stop using it.`,
@@ -54288,7 +54347,7 @@ async function mcpCheck(e, name) {
   const connect3 = async (n) => asked4.has(n) ? { isConnected: true } : (asked4.add(n), servers[n].state);
   return mcpCommand({ ...e, fs: { ...e.fs, read: read2 }, mcp: { connect: connect3 } }, ["check", ...name ? [name] : []]);
 }
-var has2 = ([w]) => w.startsWith("checkpoint judge") ? !!p.judge : !w.startsWith("explain") || !!p.band;
+var has2 = ([w]) => w.startsWith("sharing page") ? !!p.page : w.startsWith("checkpoint judge") ? !!p.judge : !w.startsWith("explain") || !!p.band;
 var takesKey = (line2) => /^\s*brain\s+setup\b(?!\s+(?:\d[\s-]*){30}$)/i.test(line2);
 async function typed(line2, e) {
   if (SETUP_COMMANDS.includes(line2)) return (await chain4.run($, "tool.call", { tool: `mcp__${COMMAND_NAME}__setup`, command: line2, ...e }, async () => ({}))).result;
@@ -54312,8 +54371,9 @@ async function companyBoard(r) {
     ...["Seats", "Service", "Savings record", "Weekly email"].map((label3, i) => `${label3}: ${v.settings[i]}`)
   ].join("\n");
 }
-async function command(list3, input, call) {
+async function command(all, input, call) {
   const { agentId } = call;
+  const list3 = p.page ? all : all.filter(([w]) => !w.startsWith("sharing page"));
   const row = list3.find(([w]) => w === input.command);
   if (!row) return `Unknown command; use one of: ${list3.map(([w]) => w).join(", ")}.`;
   const [word2, kind, gloss] = row;
@@ -54329,9 +54389,11 @@ async function command(list3, input, call) {
   }
   if (word2 === "receipt share") line2 = `receipt ${input.value ?? ""} share`;
   if (p.recovery && takesKey(line2)) return p.recovery;
-  const no = kind === "ask" && !(call.byUser && list3 !== END) && await refusedBy(line2, gloss);
+  const no = kind === "ask" && !(call.byUser && all !== END) && await refusedBy(line2, gloss);
   if (no) return call.byUser ? "Nothing was changed." : no;
   if (word2 === "remove") return words3(await removed3());
+  if (word2 === "sharing page") return openPage(call.$, r);
+  if (word2 === "sharing page off") return deletePage(r.dir);
   if (word2 === "mcp check") return words3(await mcpCheck(call.$, input.value));
   if (word2 === "update") return update2();
   if (FORMS[word2]) {
@@ -54415,7 +54477,7 @@ async function tools(product3, engine2, agentOf2) {
       description: `Lists what agent-services can restore, or shows what restoring one would change; restores nothing. No id: the snapshots of this git repository. An id: a dry run. backup "list" or a backup's id: the same for the copies made before shell commands.`,
       run: async (input, c2) => /^\s*remove\b/i.test(input.backup ?? "") ? "Removing a backup needs the undo tool." : (await undoTool(c2.$, { id: input.id, backup: input.backup, agentId: c2.agentId })).result
     },
-    { ...UNDO_SPEC, description: `${UNDO_SPEC.description} ${p.forms}`, annotations: DESTROYS, run: async (input, c2) => (await undoTool(c2.$, { ...input, agentId: c2.agentId })).result }
+    { ...UNDO_SPEC, description: `${UNDO_SPEC.description.replace(" (no confirmation question is needed then)", "")} ${p.forms}`, annotations: DESTROYS, run: async (input, c2) => (await undoTool(c2.$, { ...input, agentId: c2.agentId })).result }
   ];
   return list3.map(({ name, description, inputSchema, annotations, run: run3 }) => ({
     spec: { name, description: words3(description), inputSchema },
@@ -54535,7 +54597,7 @@ function perThread(tools2, onHook2) {
 
 // harness/codex/adapter.ts
 var import_node_fs5 = require("node:fs");
-var import_promises = require("node:fs/promises");
+var import_promises2 = require("node:fs/promises");
 var import_node_os3 = require("node:os");
 var import_node_path3 = require("node:path");
 var import_node_readline3 = require("node:readline");
@@ -54850,7 +54912,7 @@ ${code}${a.output}` });
   return start4 || context ? { ...out, hookSpecificOutput: { hookEventName, ...start4, ...context } } : out;
 }
 async function transcript(path) {
-  const messages = (await (0, import_promises.readFile)(path, "utf8")).split("\n").filter((l) => l.includes('"type":"message"')).map((l) => JSON.parse(l).payload);
+  const messages = (await (0, import_promises2.readFile)(path, "utf8")).split("\n").filter((l) => l.includes('"type":"message"')).map((l) => JSON.parse(l).payload);
   return messages.filter((m) => m.role === "user" || m.role === "assistant").map((m) => ({ role: m.role, content: m.content.map((c2) => ({ type: "text", text: c2.text ?? "" })) }));
 }
 
@@ -54944,8 +55006,8 @@ var HOOKS2 = {
 };
 
 // harness/codex/wake.ts
-var import_node_child_process2 = require("node:child_process");
-var import_node_crypto3 = require("node:crypto");
+var import_node_child_process3 = require("node:child_process");
+var import_node_crypto4 = require("node:crypto");
 var import_node_fs6 = require("node:fs");
 var import_node_path4 = require("node:path");
 var noServer = impossible("no shared Codex server runs");
@@ -54962,7 +55024,7 @@ function codex() {
 }
 function start3(home, args) {
   const [exe, ...first2] = codex();
-  return (0, import_node_child_process2.spawn)(exe, [...first2, ...args], { env: { ...process.env, ...OWN_ENV, CODEX_HOME: home }, windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
+  return (0, import_node_child_process3.spawn)(exe, [...first2, ...args], { env: { ...process.env, ...OWN_ENV, CODEX_HOME: home }, windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
 }
 var sent = [];
 function isOwn(text2) {
@@ -54973,7 +55035,7 @@ function isOwn(text2) {
 async function queue3(home, thread, text2) {
   sent.push(text2);
   await shared(home, async (rpc) => {
-    const { queuedSubmission } = await rpc("thread/queue/add", { threadId: thread, input: [{ type: "text", text: text2 }], clientUserMessageId: (0, import_node_crypto3.randomUUID)() });
+    const { queuedSubmission } = await rpc("thread/queue/add", { threadId: thread, input: [{ type: "text", text: text2 }], clientUserMessageId: (0, import_node_crypto4.randomUUID)() });
     const { status: status2 } = (await rpc("thread/read", { threadId: thread })).thread;
     if (status2.type === "idle") await rpc("thread/queue/start", { threadId: thread, queuedSubmissionId: queuedSubmission.id }).catch(() => void 0);
   }).catch(async (error) => {
@@ -54990,7 +55052,7 @@ function frame(opcode, payload) {
     head2.set([128 | opcode, 255]);
     head2.writeUInt32BE(n, 6);
   }
-  const mask3 = (0, import_node_crypto3.randomBytes)(4);
+  const mask3 = (0, import_node_crypto4.randomBytes)(4);
   return Buffer.concat([head2, mask3, payload.map((byte, i) => byte ^ mask3[i % 4])]);
 }
 function frameAt(b) {
@@ -55056,7 +55118,7 @@ Host: localhost\r
 Upgrade: websocket\r
 Connection: Upgrade\r
 Sec-WebSocket-Version: 13\r
-Sec-WebSocket-Key: ${(0, import_node_crypto3.randomBytes)(16).toString("base64")}\r
+Sec-WebSocket-Key: ${(0, import_node_crypto4.randomBytes)(16).toString("base64")}\r
 \r
 `);
     await open2;
