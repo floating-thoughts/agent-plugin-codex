@@ -1,0 +1,17 @@
+{
+  "name": "agent-services",
+  "version": "0.18.0",
+  "description": "agent-services for Codex: working methods, model routing for subagents, local guards, task records, backups and undo. Needs Node.js 18 or newer and an agent-services account",
+  "hooks": "./runtime/hooks.json",
+  "author": { "name": "Yi Zhang" },
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://github.com/floating-thoughts/agent-plugin-codex",
+  "interface": {
+    "displayName": "agent-services",
+    "shortDescription": "Working methods, subagent routing and local guards for Codex",
+    "developerName": "Yi Zhang",
+    "websiteURL": "https://github.com/floating-thoughts/agent-plugin-codex",
+    "privacyPolicyURL": "https://github.com/floating-thoughts/agent-plugin-codex/blob/main/plugins/agent-services/DATA.md",
+    "termsOfServiceURL": "https://github.com/floating-thoughts/agent-plugin-codex/blob/main/plugins/agent-services/LICENSE"
+  }
+}

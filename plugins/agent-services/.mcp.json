@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "agent-services": {
+      "command": "node",
+      "args": ["./runtime/as.cjs", "mcp"],
+      "cwd": ".",
+      "env_vars": ["CODEX_HOME"]
+    }
+  }
+}

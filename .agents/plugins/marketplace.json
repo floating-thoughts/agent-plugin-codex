@@ -8,12 +8,12 @@
       "name": "agent-services",
       "source": {
         "source": "local",
-        "path": "./"
+        "path": "./plugins/agent-services"
       },
-      "description": "Working methods and subagent routing advice for Codex from the agent-services server, through a remote MCP connection with no local process; services need a signed-in account",
+      "description": "Working methods, model routing for subagents, local guards, task records, backups and undo for Codex. Needs Node.js 18 or newer and an agent-services account",
       "policy": {
         "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
+        "authentication": "ON_USE"
       },
       "category": "Productivity"
     }
