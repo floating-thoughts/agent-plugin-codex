@@ -8,7 +8,7 @@ on your PATH ([nodejs.org](https://nodejs.org)). What it sends, keeps and stores
 ## Install
 
 ```
-codex plugin marketplace add floating-thoughts/agent-plugin-codex --ref v0.18.0
+codex plugin marketplace add floating-thoughts/agent-plugin-codex --ref v0.19.0
 codex plugin add agent-services@agent-plugin-codex
 ```
 
@@ -30,8 +30,9 @@ and each one switches the protection off until you trust the hooks again.
 About 20 seconds after a conversation starts, also while signed out, the plugin checks whether your own MCP servers answer: each remote
 one that is switched on gets one request with the headers you configured ([DATA.md](plugins/agent-services/DATA.md), section 1).
 
-**How 0.18.0 was tested:** its features ran in real Codex sessions (Windows) with a Claude Opus model at the wheel, not with the
+**How it was tested:** the features of 0.18.0 ran in real Codex sessions (Windows) with a Claude Opus model at the wheel, not with the
 GPT models Codex uses by default. What a model does with a suggestion can differ; the guards and backups do not depend on it.
+0.19.0 adds fixes, checked with automated tests.
 
 If Codex says "agent-services is off", Node.js is missing, too old or not on the PATH: install it and restart Codex.
 
@@ -41,7 +42,7 @@ The plugin tells you once when a new version is out, and says so when it fixes a
 
 ```
 codex plugin marketplace remove agent-plugin-codex
-codex plugin marketplace add floating-thoughts/agent-plugin-codex --ref v0.18.0
+codex plugin marketplace add floating-thoughts/agent-plugin-codex --ref v0.19.0
 codex plugin add agent-services@agent-plugin-codex
 ```
 

@@ -120,7 +120,7 @@ and its totals of sessions, helper agent runs and AI usage at list prices; nothi
 your token counts, costs, task types, project ids, times of use, IP addresses, prompts or code. The plugin tells you
 which view applies and when it changes; the setup tool's `company view` shows your own row exactly as the admin's board does.
 
-`agent-services company` and `members` are for the company admin only (the company board, the email switch, the member list); anyone else gets one line saying so and nothing is sent. The admin can add a member by email address within the paid seats and remove one (signed out everywhere; the account and its figures stay). The company can pause agent-services and set the savings record on or off for everyone; set on, nothing of yours is uploaded until you answer the upload question.
+`agent-services company` and `members` are for the company admin only (the company board, the email switch, the member list); anyone else gets one line saying so, after one sign-in check that asks the service for the role. The admin can add a member by email address within the paid seats and remove one (signed out everywhere; the account and its figures stay). The company can pause agent-services and set the savings record on or off for everyone; set on, nothing of yours is uploaded until you answer the upload question.
 
 Codex has no commands of a plugin's own, so the model runs these words for you and reads their answers: the company board and
 the member list (email addresses), the company brain's members and waiting devices with their safety codes, and the ledger's
@@ -166,7 +166,7 @@ ends the sign-in on the service and deletes the token; do that on a shared or re
 
 Plugin versions before 0.18 signed in through Codex and kept session records in
 `~/.codex/plugins/data/agent-services-agent-plugin-codex/`. This version uses neither; you can delete that folder. The old
-sign-in ends when you sign in with this version, or after 30 days unused.
+sign-in ends after 30 days unused, or at once when you sign in with this version and your account has no seat left.
 
 ## 5. What comes back
 
