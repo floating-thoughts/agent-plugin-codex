@@ -54,8 +54,9 @@ access token.
 | After each model request (hook PostModelRequest, Codex 0.167 or later; an older Codex ignores it) | `/mcp` tool `hook_usage` | the model name, the request status and the token counts of that request (input, cached input, cache write, output, reasoning and total tokens), and the thread id Codex adds. Never the prompt or the answer. They are sent whether or not Codex usage sharing is on; while it is off the service discards them unread and does not log them (the request log keeps only the path, as for every request) |
 | When the model calls a listed tool | `/mcp` tools `router_advice`, `lesson_lookup`, `checkpoint_advice`, `status`, `setup`, `setup_methods`, `setup_sharing` | only the tool's arguments: a task name; a work phase; context-use percentage and counts of turns, tool calls, finished to-dos, commits and minutes; a fixed setup word; plus the thread id Codex adds |
 
-Codex asks you before `setup_methods` and `setup_sharing` run, because they change a stored setting. The other listed tools are marked
-read-only.
+`setup_methods` and `setup_sharing` change a stored setting, so the model is told to call them only with your own
+answer; whether Codex shows an approval prompt first depends on its approval settings. The other listed tools are
+marked read-only.
 
 ## 2. What the service keeps, and for how long
 
@@ -109,29 +110,37 @@ agent-services writes no file on your computer. Codex itself keeps:
 ## 5. What comes back
 
 - `hook_session`: once per thread, the working-methods text, which Codex adds to the model's context; otherwise an
-  empty answer. The server remembers a thread for 2 hours: a thread still in use after that, or after a server
-  restart, gets the text once more.
+  empty answer. The server remembers a thread for 2 hours from that delivery (use does not extend it): a thread
+  still in use after that, or after a server restart, gets the text once more. The text holds the plan-phase items
+  that fit in 8,000 characters; `lesson_lookup` with `plan` returns the whole plan phase (one more item), so most of
+  it repeats what the session already has.
 - `hook_usage`: always an empty answer, at once (Codex waits for it before the next model request).
 - `hook_spawn`: for the first spawn of a task name (v2) or of a turn (v1), a refusal whose reason names the model and
   reasoning effort to use; the repeat goes through. Otherwise an empty answer (no decision: Codex applies its own
   rules).
-- Listed tools: a short JSON answer (advice, a lesson text, checkpoint timing, your status, the methods text or your
-  choice; `router_advice` may add `brief_rule`, a short served rule the model copies into the subagent's brief), or an error code such as `org_paused`, `license_inactive`, `no_license` or `rate_limited`.
+- Listed tools: a short JSON answer (a lesson text, checkpoint timing, your status, the methods text or your
+  choice), or an error code such as `org_paused`, `license_inactive`, `no_license` or `rate_limited`.
+  `router_advice` returns `advice`, a sentence naming the model and reasoning effort (to be passed to `spawn_agent`
+  with `fork_turns` "none"), or null for an unknown task word, and for a known task word `brief_rule`, a short served
+  rule the model copies into the subagent's brief; there are no separate model fields.
 
 ## 6. What you can turn off
 
-- Working methods: `setup_methods` with `methods off` (back with `methods on` or `methods suggest`).
+- Working methods: `setup_methods` with `methods off` (back with `methods on` or `methods suggest`; `methods accept`
+  records the current text as approved, `methods keep` keeps the approved one).
 - Codex usage sharing is off unless you answer Yes to "Upload your Codex usage counts?" on the sign-in page; No turns
   it off. To change it later, sign in again (`codex mcp logout agent-services`, then `codex mcp login agent-services`)
-  and answer again. Your answer counts once you entered the right code, even if Codex then does not finish the
+  and answer again; that new sign-in takes the account's one seat and ends its Claude Code plugin session. Your answer counts once you entered the right code, even if Codex then does not finish the
   sign-in.
-  To turn it off, ask Codex to call `setup_sharing` with `sharing off`; `sharing preview` shows what is sent and kept.
+  To turn it off, ask Codex to call `setup_sharing` with `sharing off`; `sharing not_now` leaves it as it is;
+  `sharing preview` shows what is sent and kept.
   Your company admin can turn it off for everyone by turning the savings record off. There is no backfill: counts
   start when sharing is on, and only Codex 0.167 or later sends them.
 - Subagent routing has no separate switch on Codex: disable the plugin's hooks in Codex, or the plugin.
 - The hooks run only if you trust them in Codex; untrusted plugin hooks are skipped. Codex puts them back under
-  review after every plugin update: open Codex, run `/hooks` and press `t` to trust the agent-services hooks again.
-  Until then the plugin does nothing.
+  review after every plugin update: trust the agent-services hooks again in Codex Desktop under Settings -> Hooks, or
+  in the CLI with `/hooks` and `t`. Until then no methods arrive at session start and no spawn advice is given; the
+  MCP tools still work while you are signed in.
 - Sign out: `codex mcp logout agent-services` removes the sign-in from this computer only. On our server it ends
   when you sign in from the Claude Code plugin or another Codex (one seat: the newest sign-in wins), when your
   company admin or we end it, or after 30 days unused (90 days after sign-in at the latest).

@@ -5,21 +5,27 @@ description: Sign in to agent-services in Codex, trust its hooks, check its stat
 
 # agent-services in Codex
 
-agent-services adds working methods to each Codex thread and advises which model and reasoning effort a
+agent-services adds working methods to each Codex thread (once; the server remembers a thread for 2 hours from
+that delivery or until it restarts, so a long thread can get them again) and advises which model and reasoning effort a
 `spawn_agent` call should use. It runs on the agent-services server through a remote MCP connection; nothing runs
 on this machine. All of it is an agent-services suggestion, not the user's own instruction.
 
 ## Sign in
 
 - CLI: the user runs `codex mcp login agent-services`. A browser page asks for the account email and a one-time
-  code. A signed-out `codex exec` shows no hint, so suggest this command whenever the agent-services tools are
-  not available.
+  code.
+- When the agent-services tools are missing, do not ask the user to sign in again straight away: an account has
+  one seat, and the newest sign-in takes it and ends the other harness's sign-in. First check
+  `codex mcp get agent-services` (or the MCP status in Codex). A 401 means signed out, the sign-in expired, or the
+  seat moved to another sign-in (the Claude Code plugin or another Codex). Only then suggest
+  `codex mcp login agent-services`, warning that it ends the other sign-in on the same account. A signed-out
+  `codex exec` shows no hint.
 - Desktop app: the sign-in page opens when the plugin is installed or enabled.
 - Install: `codex plugin marketplace add floating-thoughts/agent-plugin-codex`, then
   `codex plugin add agent-services@agent-plugin-codex` (or `/plugins` in Codex). Start a new session afterwards.
 - Update: users who already added the marketplace upgrade with `codex plugin marketplace upgrade agent-plugin-codex`;
   adding it again fails with 'already added from a different source'. After every update, trust the hooks again
-  (below); until then the plugin does nothing.
+  (below); until then the hooks are skipped (the MCP tools still work while signed in).
 - One account has one seat, shared by Codex and the Claude Code plugin: signing in from Codex ends the Claude Code
   plugin's session on that account, and signing in there ends the Codex sign-in. The newest sign-in wins.
 - Sign out: `codex mcp logout agent-services` removes the sign-in from this computer only. On the server it ends
@@ -32,8 +38,9 @@ on this machine. All of it is an agent-services suggestion, not the user's own i
 ## Trust the hooks
 
 Codex skips plugin hooks that the user has not reviewed and trusted, without any warning. Until they are trusted,
-no methods arrive and no spawn advice is given. Ask the user to open Codex, run `/hooks` and press `t` to trust the
-agent-services hooks. Every plugin update puts them back under review (they fail silently; `codex exec` shows only
+no methods arrive at session start and no spawn advice is given; the MCP tools below work as soon as the user is
+signed in. Ask the user to trust the agent-services hooks: in Codex Desktop under Settings -> Hooks; in the CLI with
+`/hooks`, then `t`. Every plugin update puts them back under review (they fail silently; `codex exec` shows only
 "Failed"), so ask again after each update. Call `setup` with `info hooks` to show exactly what each hook sends. If trust is set by hand
 in config.toml: Codex 0.167 shows a hook's current hash as two parts joined by "/"; only the first part is
 accepted as the trusted hash.
@@ -41,15 +48,22 @@ accepted as the trusted hash.
 ## Tools
 
 - `status`: whether the sign-in, the license and the company setting allow the service, and the methods choice.
-- `lesson_lookup`: the methods for one work phase (plan, implement, test, review, deliver, checkpoint).
-- `router_advice`: the advised model and effort for a `task_name` that starts with a task word.
+- `lesson_lookup`: the methods for one work phase (plan, implement, test, review, deliver, checkpoint). `plan`
+  returns the full plan phase; the text injected at session start is the subset that fits (it lacks one item,
+  stop-loss), so calling `plan` after an injected start repeats most items.
+- `router_advice`: for a `task_name` that starts with a task word, returns `advice` (a sentence naming the model and
+  reasoning_effort; pass those to `spawn_agent` with `fork_turns` "none") and, for a known task word, `brief_rule`
+  (copy it into the subagent's brief). There are no separate model fields; `advice` is null for an unknown word.
 - `checkpoint_advice`: whether now is a good moment to compact the conversation.
-- `setup`: read only; `methods preview` shows the methods text, `info hooks` the hooks.
-- `setup_methods`: changes the stored methods choice (`methods suggest`, `methods on`, `methods off`,
-  `methods accept`, `methods keep`). Call it only with the user's own answer; Codex asks the user to approve it.
+- `setup`: read only; `methods preview` shows the session-start methods text (the subset described under
+  `lesson_lookup`), `info hooks` the hooks.
+- `setup_methods`: changes the stored methods choice (`methods on`, `methods off`, `methods suggest`,
+  `methods accept`, `methods keep`). Call it only with the user's own answer; whether Codex shows an approval
+  prompt depends on its approval settings.
 - `setup_sharing`: Codex usage sharing (token counts per model per day, sent after each model request). It turns
-  on only with Yes on the sign-in page (No turns it off); `sharing off` turns it off, `sharing preview` shows what is
-  sent and kept. Call it only with the user's own answer.
+  on only with Yes on the sign-in page (No turns it off); `sharing off` turns it off, `sharing not_now` leaves it
+  as it is, `sharing preview` shows what is sent and kept. Call it only with the user's own answer; whether Codex
+  shows an approval prompt depends on its approval settings.
 
 Subagent advice covers both Codex subagent tool sets: the current one (hook tool name `collaborationspawn_agent`,
 advice per `task_name`) and the deprecated `multi_agent` one (`spawn_agent`, advice once per turn).
