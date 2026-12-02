@@ -1,6 +1,6 @@
 {
   "name": "agent-services",
-  "version": "0.14.2",
+  "version": "0.14.3",
   "description": "agent-services for Codex: working methods once per thread (again after 2 hours or a server restart) and model advice for spawn_agent, from the agent-services server through a remote MCP connection (no local process); needs a signed-in account",
   "author": { "name": "Yi Zhang" },
   "license": "SEE LICENSE IN LICENSE",

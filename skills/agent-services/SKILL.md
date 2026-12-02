@@ -1,6 +1,6 @@
 ---
 name: agent-services
-description: Sign in to agent-services in Codex, trust its hooks, check its status and read or change the methods choice. Use when the user asks about agent-services, when its tools are missing, or when they want to see what its hooks send.
+description: Sign in to agent-services in Codex, trust its hooks, check its status and read or change the methods choice. Use when the user asks about agent-services, when its tools are missing, when no agent-services methods arrived at session start, or when they want to see what its hooks send.
 ---
 
 # agent-services in Codex
@@ -36,6 +36,12 @@ on this machine. All of it is an agent-services suggestion, not the user's own i
   disabled). Ask the user to remove it (`codex mcp remove agent-services`), then sign in again.
 
 ## Trust the hooks
+
+If this thread started without agent-services methods (no `<agent-method>` block in the context) while the
+agent-services tools answer, the hooks are almost certainly untrusted. Tell the user at once, in one short
+message: open Codex Desktop Settings -> Hooks (CLI: `/hooks`, then `t`), trust the agent-services hooks, then start
+a new thread. Do not ask them to sign in again for this, and do not paste the methods from `lesson_lookup` as a
+substitute without saying so.
 
 Codex skips plugin hooks that the user has not reviewed and trusted, without any warning. Until they are trusted,
 no methods arrive at session start and no spawn advice is given; the MCP tools below work as soon as the user is
