@@ -16,6 +16,7 @@ covers only the Codex path.
   connection or sign-in failure. Trusted local checks can still run. Codex waits for synchronous hooks.
   A slow or unreachable service can add
   up to 2 seconds to a model request and up to 5 seconds to a session start, a prompt or a subagent start.
+  The local goal push prompt hook has an 8-second timeout.
 - The plugin's remote hook templates omit prompts, code and subagent briefs. This note does not cover what
   Codex itself sends to its model. The remote hooks send a fixed event name, the task name of a subagent (v2)
   or the turn id (v1), and, after each model request (Codex 0.167 or later), the model name, request status
@@ -25,8 +26,10 @@ covers only the Codex path.
   none of them. To slow down code guessing, the service also counts sign-in attempts per IP address, IP range,
   email address and a keyed hash of your browser's User-Agent and language headers with the IP range; it keeps these
   counts only as keyed hashes and only for 24 hours.
-- The service does not keep your work. It keeps your account, your sign-ins, counts, ids and versions, and IP
-  addresses (in its request log only as keyed hashes). The token counts are kept, as daily sums per model, only if
+- The service keeps your account, your sign-ins, counts, ids and versions, and IP addresses (in its request log
+  only as keyed hashes). For owner goal push, it also keeps the confirmed goal, done criteria, project path and the
+  latest progress and evidence. It stores the starting thread id in the timer row only as a hash keyed by a fixed
+  service prefix. The token counts are kept, as daily sums per model, only if
   you turn on Codex usage sharing (Yes on the sign-in page; neither answer is preselected); otherwise they are discarded unread. The
   details are below.
 - How the service makes its advice is a business secret and is not published. Its answers come back in a fixed
@@ -54,10 +57,12 @@ access token.
 | After each model request (PostModelRequest, Codex 0.167 or later) | `/mcp` tool `hook_usage` | The model name, request status, token usage object and thread id. No prompt or answer. The hook sends these even with sharing off. The service discards unshared counts and never logs the payload. |
 | When the model calls a listed tool | `/mcp` tools `router_advice`, `lesson_lookup`, `checkpoint_advice`, `status`, `setup`, `setup_methods`, `setup_sharing` | Depending on the tool, a task name, phase and role, context-use percentage, work event and counts of turns, tool calls, finished to-dos, commits and minutes, or a setup word with a confirmation flag and model and effort choices. Status takes no arguments. Codex can add thread metadata. |
 | When the model asks for a toolbox index or pack | `/mcp` tool `toolbox` | A pack key (or `index`) and, for `branched-problems`, an optional topic. Codex can add a thread id. No file path, prompt or file contents are needed. |
+| When the owner starts or checks an overnight timer or the agent records progress | `/mcp` tools `push_start`, `push_status`, `push_progress` | Start sends the absolute project path and confirmed goal and done criteria. Progress sends a short summary and can include a completion flag and evidence. Start and progress use the thread id Codex adds. Status takes no arguments. |
+| When a trusted local hook checks or queues a goal push, or the owner types `stop pushing` | `/mcp` tools `push_status`, `push_due`, `push_ack`, `push_stop` | The hook uses the loaded thread's authenticated MCP client. The due check sends only the thread id. Acknowledgment sends the thread id and claim ID. Stop sends the thread id and a typed flag derived from local input after status confirms the timer is active. |
 
 `setup_methods` and `setup_sharing` change a stored setting, so the model is told to call them only with your own
-answer; whether Codex shows an approval prompt first depends on its approval settings. The other listed tools are
-marked read-only.
+answer; whether Codex shows an approval prompt first depends on its approval settings. The listed goal push tools
+are owner-only. `push_status` is read-only.
 
 ## 2. What the service keeps, and for how long
 
@@ -74,6 +79,7 @@ marked read-only.
 | Codex usage counts collected while sharing is on | Request counts and sums of input, cached input, output and reasoning tokens per account, UTC day and model. Names are limited to 64 characters. Up to 15 named models plus an overflow group per day. | 395 days by default. Turning sharing off stops new storage. Previously stored rows remain until expiry or deletion. |
 | Subagent advice and spawn decisions | not the request; one count per day, account and outcome (advised, followed, allowed) | while the account exists |
 | Thread state (delivered method ids, preview checksums, task names or turn ids already advised) | in memory only, under a hash of the thread id | up to 2 hours per entry, or until the server restarts |
+| Owner goal push | One timer row per account with project path, goal, done criteria, latest progress and completion evidence, active state and timing, and a hash of the starting thread id keyed by a fixed service prefix. A pending wake includes its prompt, claim ID and lease expiry. A wake is delivered only to the thread that started the push. | The row stays until replaced or the account is erased. Acknowledging or stopping clears the pending wake. |
 | Consent records, audit and alert records, backups | as for the Claude Code plugin | see the Claude Code plugin's data note |
 
 The service checks the sharing choice at most a minute apart during use and checks again when it saves the
@@ -136,6 +142,13 @@ delays. If no server answers, a local note is shown at the next prompt. A server
 race queueing. Input already queued may appear later. The prompt hook advises ignoring stale events.
 Pending input becomes stale after five minutes. The caller verified round-four delivery on
 Windows CLI 0.170.0. The new runtime ports and other clients still need live checks.
+
+The owner goal push hook checks at session start and every 10 minutes for up to 24 hours. It needs Node and a
+loaded, persistent interactive thread in the local Codex app server. A due wake can queue the server's message only in the thread that started the push,
+including the saved goal, done criteria, progress, project path and any completion evidence. The goal push hook
+keeps an outstanding acknowledgment in memory and uses the thread's MCP connection through the local app-server
+proxy. Codex holds the OAuth credentials and can retain the queued message in its history. The non-interactive
+`codex exec` path does not poll.
 
 Project files and snapshots have their own lifetime. The seven-day session cleanup does not delete them.
 Codex itself also keeps the following.

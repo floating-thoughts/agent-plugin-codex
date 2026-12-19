@@ -1,5 +1,5 @@
 # The hook shell is the host's child. In the policy fallback it passes its own PID.
-param([int]$HookShellPid = $PID, [switch]$PowerShellOnly)
+param([int]$HookShellPid = $PID, [switch]$PowerShellOnly, [switch]$GoalPush)
 $ErrorActionPreference = 'Stop'
 try {
     # WMI can be unavailable to restricted accounts. Query just the hook shell's parent.
@@ -27,11 +27,13 @@ public static int Parent(IntPtr process) {
         $node = Find-WakeExecutable 'node.exe'
         if ($node) {
             try {
-                & $node "$PSScriptRoot\js\wake.js" $parentId 2>$null
+                if ($GoalPush) { & $node "$PSScriptRoot\js\wake.js" $parentId goal-push 2>$null }
+                else { & $node "$PSScriptRoot\js\wake.js" $parentId 2>$null }
                 if (!$LASTEXITCODE) { exit 0 }
             } catch {}
         }
     }
+    if ($GoalPush) { throw 'Node unavailable' }
     if ($PSVersionTable.PSEdition -ne 'Desktop') {
         & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PSCommandPath" $HookShellPid -PowerShellOnly
         exit 0

@@ -1,6 +1,6 @@
 ---
 name: agent-services
-description: Use for agent-services help, sign-in, status, setup, methods, routing, usage, company access, support, local checks, timed checks, automatic follow-ups, task tracking, snapshots, hook trust and removal in Codex.
+description: Use for agent-services help, sign-in, status, setup, methods, routing, usage, company access, support, local checks, timed checks, automatic follow-ups, overnight goal push, task tracking, snapshots, hook trust and removal in Codex.
 ---
 
 # agent-services in Codex
@@ -41,6 +41,22 @@ The host session must stay open and a local server must answer. The observer wai
 hours with Node or Windows PowerShell. Plain sh cannot wake a thread. The caller verified
 round-four delivery on Windows CLI 0.170.0. Verify availability on other clients.
 
+## Overnight goal push
+
+Use `push_start` only in the main interactive conversation when the owner explicitly asks you to keep working
+overnight and the tool is available. Show the proposed final goal and observable done criteria and wait for the
+owner to confirm both. Then send only the absolute project path as `project`, the confirmed `goal`, and the
+confirmed `done_criteria`. Keep credentials and unrelated project text out of those fields. Starting again
+updates the active timer. `push_status` takes `{}` and reports the timer and latest progress.
+
+On an automatic goal push wake-up, check `push_status` before acting. Ignore a queued wake if the timer is
+inactive or the goal has changed. Continue within the confirmed goal and existing permissions. Use `push_progress`
+to record a short progress summary. Pass `goal_reached: true` only with evidence that satisfies the confirmed
+criteria. Reaching the goal keeps the timer active. To stop it, the owner types `stop pushing` as a separate
+message. The plugin handles the stop and wake-up calls.
+
+Wake-ups require trusted hooks, Node, and a loaded, persistent interactive thread in a running local Codex app server.
+
 ## The user says → do this
 
 | The user says | Do this |
@@ -49,6 +65,7 @@ round-four delivery on Windows CLI 0.170.0. Verify availability on other clients
 | login, code | Have the user run `codex mcp login agent-services` or use the Desktop MCP sign-in action. Email and code belong only in the browser. Keep the CLI open through the redirect. |
 | logout | `codex mcp logout agent-services` removes local credentials. Explain grant lifetime below. |
 | status, plan, seat, licence | `status` for this account, effective plan, company, sign-in limit, licence dates, methods and usage. Combine with local `op status` for this folder. |
+| keep working overnight, goal push status | Follow the owner goal push instructions above. |
 | support | Show the licensed account's `status.support_contact` if present. Offer to open a mail draft, with no logs or secrets. Sending needs separate approval. If unavailable, ask the company administrator. |
 | mcp check [server], check | Run local `op check` for engine, rules and last observed hook time. Check current trust separately in `/hooks`, then inspect `/mcp` and `status`. For a named server check its entry with `codex mcp get <server>`. Never print credentials. |
 | info | Offer data, hooks and recent sign-outs. |

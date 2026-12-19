@@ -47,6 +47,13 @@ for ev, groups in H.items():
     ok(remote == expect.get(ev, []), f"{ev} remote hooks exact")
     want = {**command, "async": True} if ev in ("PostToolUse", "SubagentStart") else command
     extra = [(None, {'type': 'command', 'command': 'exec /bin/sh "$PLUGIN_ROOT/local/as.sh" wake', 'commandWindows': 'try { & "$env:PLUGIN_ROOT\\local\\wake.ps1" } catch { & "$env:SystemRoot\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$env:PLUGIN_ROOT\\local\\wake.ps1" $PID }', 'timeout': 7230, 'async': True})] if ev == 'Stop' else []
+    if ev in ("SessionStart", "UserPromptSubmit"):
+        push = {"type": "command", "command": 'exec /bin/sh "$PLUGIN_ROOT/local/as.sh" goal-push',
+                "commandWindows": 'try { & "$env:PLUGIN_ROOT\\local\\wake.ps1" -GoalPush } catch { & "$env:SystemRoot\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$env:PLUGIN_ROOT\\local\\wake.ps1" $PID -GoalPush }',
+                "timeout": 86400 if ev == "SessionStart" else 8}
+        if ev == "SessionStart":
+            push["async"] = True
+        extra.append((None, push))
     ok(commands == extra + ([(local[ev], want)] if ev in local else []), f"{ev} local hooks exact")
 for name in ("as.cmd", "as.ps1", "as.sh", "ps/core.ps1", "ps/monitor.ps1",
              "js/core.js", "js/monitor.js", "js/guards.js", "js/project.js", "js/project_tool.js", "ps/guards.ps1", "ps/project.ps1", "ps/project_tool.ps1", "guards.json", "js/node.js", "js/jxa.js", "ps/project_ops.ps1", "ps/project_git.ps1", "wake.ps1", "ps/wake.ps1", "js/wake.js", "README.md"):
