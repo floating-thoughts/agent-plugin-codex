@@ -56,7 +56,7 @@ for ev, groups in H.items():
         extra.append((None, push))
     ok(commands == extra + ([(local[ev], want)] if ev in local else []), f"{ev} local hooks exact")
 for name in ("as.cmd", "as.ps1", "as.sh", "ps/core.ps1", "ps/monitor.ps1",
-             "js/core.js", "js/monitor.js", "js/guards.js", "js/project.js", "js/project_tool.js", "ps/guards.ps1", "ps/project.ps1", "ps/project_tool.ps1", "guards.json", "js/node.js", "js/jxa.js", "ps/project_ops.ps1", "ps/project_git.ps1", "wake.ps1", "ps/wake.ps1", "js/wake.js", "README.md"):
+             "js/core.js", "js/monitor.js", "js/guards.js", "js/envguard.cjs", "js/project.js", "js/project_tool.js", "ps/guards.ps1", "ps/project.ps1", "ps/project_tool.ps1", "guards.json", "js/node.js", "js/jxa.js", "ps/project_ops.ps1", "ps/project_git.ps1", "wake.ps1", "ps/wake.ps1", "js/wake.js", "README.md"):
     path = R / "local" / name
     ok(path.is_file() and path.stat().st_size, f"local/{name} missing or empty")
     if path.is_file() and path.suffix in {".cmd", ".ps1"}:

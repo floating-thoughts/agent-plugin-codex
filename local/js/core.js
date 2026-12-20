@@ -118,7 +118,7 @@ function dispatch(h, e, state) {
         if (name === 'SubagentStop' && decision && decision.hold) break;
         if (name === 'PreToolUse' && decision && decision.deny) {
             const rows = state.audit || [];
-            const r = {at:Date.now(),tool:e.tool_name,reason:decision.deny,prev:rows.length ? rows[rows.length-1].hash || '' : ''};
+            const r = {at:Date.now(),tool:e.tool_name,reason:decision.audit || decision.deny,prev:rows.length ? rows[rows.length-1].hash || '' : ''};
             r.hash = h.hash([r.prev,r.at,r.tool,r.reason].join('\n'));
             state.audit = rows.concat(r).slice(-50);
             if (recall) state.recall = true;

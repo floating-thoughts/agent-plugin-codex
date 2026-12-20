@@ -8,7 +8,19 @@ On POSIX, Codex runs `sh as.sh hook`.
 Each process reads one UTF-8 event (up to 1 MiB) and prints one JSON object.
 The synchronous entries and the two recording hooks have a five-second timeout. Codex clamps Interrupt and SessionEnd to three seconds.
 Both implementations read and write the same session files.
-The shell launcher uses JXA on macOS or Node on Linux. Missing runtimes return `{}`.
+The shell launcher uses Node when it is on PATH, else JXA on macOS. Missing runtimes return `{}`.
+
+## Secret screen
+
+A Bash PreToolUse first goes through `js/envguard.cjs`, the same secret screen as the Claude Code plugin, generated
+from its source (do not edit it by hand). It refuses reads of secret files (.env files, private keys, the agent
+secrets folder), environment dumps and same-line plants of shell startup files. Under Node the entry loads it in
+the same process; Windows PowerShell runs it with node.exe from PATH (three-second limit). The command is parsed as
+PowerShell on Windows and as POSIX shell elsewhere. It fails closed: an error, a passed deadline, a non-text command
+or a Node child that fails, times out or prints anything else is a refusal that asks for a simpler command. The
+refusal stands whatever the other modules answer, also under `override plugin` or `override on`. Without Node 18 or
+later (JXA, Windows PowerShell without node.exe) the regex rules in `guards.json` check the call alone, and an error
+in those rules is a refusal for Bash. The rules stay a second layer behind the screen in every runtime.
 The [hook guide](https://developers.openai.com/codex/hooks) documents plugin environment variables.
 The [0.170.0 runner](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/hooks/src/engine/command_runner.rs#L417-L475)
 runs the line in the session's shell, normally Windows PowerShell, so `commandWindows` must be valid there.

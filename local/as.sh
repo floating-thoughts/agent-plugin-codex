@@ -16,10 +16,11 @@ if [ "$1" = wake ] || [ "$1" = goal-push ]; then
 fi
 dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)/js
 answer=
-if [ -x /usr/bin/osascript ]; then
-    answer=$(/usr/bin/osascript -l JavaScript "$dir/jxa.js" "$dir" "$@" 2>/dev/null)
-elif command -v node >/dev/null 2>&1; then
+# Node first: only the Node entry runs the secret screen (envguard.cjs); JXA (macOS without Node) runs the rules alone.
+if command -v node >/dev/null 2>&1; then
     answer=$(node "$dir/node.js" "$@" 2>/dev/null)
+elif [ -x /usr/bin/osascript ]; then
+    answer=$(/usr/bin/osascript -l JavaScript "$dir/jxa.js" "$dir" "$@" 2>/dev/null)
 fi
 if [ "$1" = op ]; then
     case "$answer" in

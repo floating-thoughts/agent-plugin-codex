@@ -247,8 +247,29 @@ function Operation(e, s) {
     return {active: !!(s.session || s.turn), scope: s.session ? 'session' : s.turn ? 'turn' : null};
 }
 
+// A Bash call goes through the rules below and the secret screen (h.secret, set by the Node entry from envguard.cjs):
+// a rule refusal keeps its own reason, otherwise the screen's refusal applies. The rules fail closed for Bash: an
+// error while checking a command is a refusal. The audit row keeps the screen's reason without the quoted command.
+const FAILED = 'agent-services note: the safety check could not process this command, so it was not run. Split it ' +
+    'into shorter, simpler commands and run them one at a time; write long file contents with the file writing tool ' +
+    'instead of a large heredoc. If the machine was busy, running the same command again may pass.';
+
 function PreToolUse(e, s) {
+    if (e.tool_name !== 'Bash') return preToolUse(e, s);
+    let result;
+    try {
+        result = preToolUse(e, s);
+    } catch (_) {
+        result = {deny: FAILED};
+    }
+    if (result && result.deny) return result;
+    if (typeof h.secret === 'string' && h.secret) return {deny: h.secret, audit: h.secret.split(' It matched:')[0]};
+    return result;
+}
+
+function preToolUse(e, s) {
     const input = e.tool_input, r = rules(), skip = bypass(e, s);
+    if (e.tool_name === 'Bash' && input.command != null && typeof input.command !== 'string') return {deny: FAILED};
     if (e.tool_name === 'Bash' && typeof input.command === 'string') {
         const others = (s.actors || []).some(a => a.id && a.id !== e.agent_id);
         const hit = inspect(input.command, r, others, 0);

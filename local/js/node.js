@@ -67,15 +67,64 @@ if (require.main !== module) {
     return;
 }
 
-let run;
+// The secret screen (envguard.cjs, generated from the Claude Code plugin's screen) for a Bash PreToolUse. It fails
+// closed: an error while loading or running it is a refusal with this note.
+const FAILED = 'agent-services note: the safety check could not process this command, so it was not run. Split it ' +
+    'into shorter, simpler commands and run them one at a time; write long file contents with the file writing tool ' +
+    'instead of a large heredoc. If the machine was busy, running the same command again may pass.';
+
+function secretScreen(raw) {
+    let e;
+    try {
+        e = JSON.parse(raw);
+    } catch (_) {
+        return null;
+    }
+    if (!e || e.hook_event_name !== 'PreToolUse' || e.tool_name !== 'Bash') return null;
+    try {
+        let command = e.tool_input && typeof e.tool_input === 'object' ? e.tool_input.command : undefined;
+        if (Array.isArray(command)) command = command.join(' ');
+        if (command !== undefined && command !== null && typeof command !== 'string') return FAILED;
+        // Node before 18 cannot run the screen: the rules in guards.js alone check the call, as without Node.
+        if (major < 18) return null;
+        // Codex runs its shell tool in PowerShell on Windows and in a POSIX shell elsewhere.
+        const deny = require('./envguard.cjs').screen(command || '', process.platform === 'win32' ? 'PowerShell' : 'Bash');
+        return typeof deny === 'string' && deny ? deny : null;
+    } catch (_) {
+        return FAILED;
+    }
+}
+
+function denied(answer) {
+    return !!(answer && answer.hookSpecificOutput && answer.hookSpecificOutput.permissionDecision === 'deny');
+}
+
+let run, secret = null;
 try {
     run = new Function('h', 'args', host.source('core') + '\nreturn main(h, args);');
-    const answer = run(host, process.argv.slice(2));
+    if (process.argv[2] === 'hook') {
+        let raw = null;
+        try {
+            raw = host.input();
+        } catch (_) {}
+        host.input = () => {
+            if (raw === null) throw Error('size');
+            return raw;
+        };
+        secret = raw === null ? null : secretScreen(raw);
+        host.secret = secret;
+    }
+    let answer = run(host, process.argv.slice(2));
+    if (secret && !denied(answer)) {
+        answer = {hookSpecificOutput: {hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: secret}};
+    }
     if (process.argv[2] === 'op' && answer.ok === false) process.exitCode = 1;
     console.log(JSON.stringify(answer));
 } catch (_) {
     // Compilation failed before main could consume the event.
-    if (process.argv[2] === 'op') {
+    if (secret) {
+        console.log(JSON.stringify({hookSpecificOutput: {hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: secret}}));
+    } else if (process.argv[2] === 'op') {
         console.log(JSON.stringify({ok:false,error:'Cannot read or update the project or session. Check JSON, file permissions and format.'}));
         process.exitCode = 1;
     } else if (!run && process.platform === 'win32') process.exitCode = 1;

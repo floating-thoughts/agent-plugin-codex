@@ -54,6 +54,56 @@ function Read-Event {
     return $json.DeserializeObject($raw)
 }
 
+# The secret screen for a Bash PreToolUse: envguard.cjs (generated from the Claude Code plugin's screen) under node
+# when node.exe is on PATH, else only the rules in guards.ps1. It fails closed: node failing, timing out or printing
+# anything but {"deny": text or null} is a refusal with this note.
+$SecretFailed = 'agent-services note: the safety check could not process this command, so it was not run. Split it ' +
+    'into shorter, simpler commands and run them one at a time; write long file contents with the file writing tool ' +
+    'instead of a large heredoc. If the machine was busy, running the same command again may pass.'
+
+function Find-NodeExe {
+    foreach ($d in $env:Path.Split(';')) {
+        if ($d -match '^[A-Za-z]:[\\/]' -and [IO.File]::Exists("$d\node.exe")) { return "$d\node.exe" }
+    }
+    return $null
+}
+
+function Get-SecretScreen($e) {
+    if ($e -isnot [Collections.IDictionary] -or $e.hook_event_name -cne 'PreToolUse' -or $e.tool_name -cne 'Bash') { return $null }
+    try {
+        $command = $null
+        if ($e.tool_input -is [Collections.IDictionary]) { $command = $e.tool_input.command }
+        if ($command -is [array]) { $command = $command -join ' ' }
+        if ($null -ne $command -and $command -isnot [string]) { return $SecretFailed }
+        $node = Find-NodeExe
+        if (!$node) { return $null }
+        $info = [Diagnostics.ProcessStartInfo]::new($node)
+        $info.Arguments = '"' + [IO.Path]::GetFullPath("$modulesDir\..\js\envguard.cjs") + '"'
+        $info.UseShellExecute = $false
+        $info.CreateNoWindow = $true
+        $info.RedirectStandardInput = $true
+        $info.RedirectStandardOutput = $true
+        $info.RedirectStandardError = $true
+        $info.StandardOutputEncoding = $utf8
+        $p = [Diagnostics.Process]::Start($info)
+        try {
+            $out = $p.StandardOutput.ReadToEndAsync()
+            $null = $p.StandardError.ReadToEndAsync()
+            $bytes = $utf8.GetBytes($json.Serialize(@{tool='PowerShell'; command=[string]$command}))
+            $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+            $p.StandardInput.Close()
+            if (!$p.WaitForExit(3000)) { try { $p.Kill() } catch {}; return $SecretFailed }
+            $p.WaitForExit()
+            if ($p.ExitCode -ne 0) { return $SecretFailed }
+            $answer = $json.DeserializeObject($out.Result)
+            if ($answer -isnot [Collections.IDictionary] -or !$answer.ContainsKey('deny')) { return $SecretFailed }
+            if ($null -eq $answer.deny) { return $null }
+            if ($answer.deny -is [string] -and $answer.deny) { return $answer.deny }
+            return $SecretFailed
+        } finally { $p.Dispose() }
+    } catch { return $SecretFailed }
+}
+
 function Merge-Decisions($name, $decisions) {
     $contexts = @()
     foreach ($d in $decisions) {
@@ -165,7 +215,9 @@ function Invoke-Modules($e, $state) {
         if ($name -eq 'PreToolUse' -and $decision.deny) {
             $rows=@()
             if ($state.audit) { $rows=$state.audit }
-            $r=@{at=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds();tool=$e.tool_name;reason=$decision.deny;prev=[string]$rows[-1].hash}
+            $reason=$decision.deny
+            if ($decision.audit) { $reason=$decision.audit }
+            $r=@{at=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds();tool=$e.tool_name;reason=$reason;prev=[string]$rows[-1].hash}
             $r.hash=Get-Digest (@($r.prev,$r.at,$r.tool,$r.reason) -join [char]10)
             $rows+=$r
             if ($rows.Count -gt 50) { $rows=$rows[-50..-1] }
@@ -267,8 +319,11 @@ if ($argv[0] -ceq 'op') {
     if (!$result.Count) { return @{ok=$false;error='Unknown operation or invalid arguments.'} }
     return $result
 }
-if ($argv[0] -ceq 'hook' -and $env:PLUGIN_DATA -and [IO.Path]::IsPathRooted($env:PLUGIN_DATA)) {
+if ($argv[0] -ceq 'hook') {
     $e=Read-Event
+    $global:AsSecretDeny = Get-SecretScreen $e
+}
+if ($argv[0] -ceq 'hook' -and $env:PLUGIN_DATA -and [IO.Path]::IsPathRooted($env:PLUGIN_DATA)) {
     if (!(Test-Event $e)) { return @{} }
     $dir = [IO.Directory]::CreateDirectory("$env:PLUGIN_DATA\local\v1").FullName
     $folder = Get-Digest $e.cwd

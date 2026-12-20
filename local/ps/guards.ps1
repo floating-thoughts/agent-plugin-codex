@@ -268,7 +268,29 @@ function Invoke-GuardsOperation($e, $s) {
     return @{active=($null -ne $scope); scope=$scope}
 }
 
+# A Bash call goes through the rules below and the secret screen ($global:AsSecretDeny, set by core.ps1 from
+# envguard.cjs under node): a rule refusal keeps its own reason, otherwise the screen's refusal applies. The rules fail
+# closed for Bash: an error while checking is a refusal. The audit row keeps the screen's reason without the command.
 function Invoke-GuardsPreToolUse($e, $s) {
+    if ($e.tool_name -cne 'Bash') { return Invoke-GuardsPreToolUseRules $e $s }
+    $failed = 'agent-services note: the safety check could not process this command, so it was not run. Split it ' +
+        'into shorter, simpler commands and run them one at a time; write long file contents with the file writing tool ' +
+        'instead of a large heredoc. If the machine was busy, running the same command again may pass.'
+    $result = $null
+    if ($null -ne $e.tool_input.command -and $e.tool_input.command -isnot [string]) { $result = @{deny=$failed} }
+    else { try { $result = Invoke-GuardsPreToolUseRules $e $s } catch { $result = @{deny=$failed} } }
+    if ($result.deny) { return $result }
+    $secret = $global:AsSecretDeny
+    if ($secret -is [string] -and $secret) {
+        $cut = $secret.IndexOf(' It matched:')
+        $audit = $secret
+        if ($cut -ge 0) { $audit = $secret.Substring(0, $cut) }
+        return @{deny=$secret; audit=$audit}
+    }
+    return $result
+}
+
+function Invoke-GuardsPreToolUseRules($e, $s) {
     $data = $e.tool_input
     $r = Read-GuardRules
     $skip = Test-GuardBypass $e $s
